@@ -82,7 +82,7 @@ function plot(id, traces, extra = {}) {
     $(id).textContent = 'Plot library unavailable. Numerical tables remain available.';
     return;
   }
-  Plotly.react(id, traces, {
+  return Plotly.react(id, traces, {
     ...layout,
     ...extra
   }, {
@@ -117,6 +117,7 @@ function modelNote() {
   CorrectionLab.note();
 }
 async function refresh() {
+  window.SPPMulti?.invalidate();
   const token = ++revision;
   if(!analyzer) epochCases=[];  // preset comparisons belong to the current epoch and mode only
   CorrectionLab.invalidate();
@@ -141,12 +142,6 @@ async function refresh() {
     renderSolution();
     renderSeries();
     CorrectionLab.update();
-    const other = await api('/api/spp/epoch', query({
-      mode: mode === 'gps' ? 'multi' : 'gps'
-    }));
-    if (token !== revision) return;
-    otherSolution = other;
-    renderDop();
     if (analyzer) {
       $('comparison').innerHTML = '<p>Re-solving all five cases…</p>';
       epochCases = [];
@@ -190,12 +185,12 @@ function renderSolution() {
     `Converged · ${r.epoch_gps} GPS · ${r.count} satellites · ${r.unknowns.length} unknowns · ${r.iterations.length} iterations`;
   const deck = `<div class="definition-deck">` + [
     academicCard('Observation model','Pseudorange observation equation','P^s = ρ^s + c(δt_r − δt^s) + I^s + T^s + ε^s','<strong>P</strong> is the measured code pseudorange. The receiver solution estimates the user position and clock state while modeled satellite-clock, ionospheric and tropospheric terms are introduced according to the selected case.'),
-    academicCard('Unknown state','Receiver-state vector','x = [X_r, Y_r, Z_r, cδt_r]^T','Single-constellation SPP solves for three receiver coordinates and one receiver-clock parameter. Multi-constellation mode expands the state with one clock term for each active GNSS system.'),
+    academicCard('Unknown state','Receiver-state vector','x = [X_r, Y_r, Z_r, cδt_r]^T','Single-constellation SPP solves for three receiver coordinates and one receiver-clock parameter. This page uses GPS observations and one receiver-clock state.'),
     academicCard('Estimation','Linearized least-squares update','Δx = (H^T H)^{-1} H^T v','The design matrix <strong>H</strong> maps geometry into the solution space, while <strong>v</strong> is the observed-minus-computed misclosure vector. The receiver state is updated iteratively until the correction is sufficiently small.'),
     academicCard('Geometry quality','Dilution of precision','Q = (H^T H)^{-1}','The covariance-shape matrix connects satellite geometry to expected solution sensitivity. <strong>PDOP</strong>, <strong>HDOP</strong> and <strong>VDOP</strong> describe how range uncertainty is amplified by the current constellation geometry.')
   ].join('') + `</div>`;
   $('results').innerHTML =
-    `<section><div class="section-source"><b>Academic source flow</b> Formula sequence aligned to the provided GNSS positioning PDFs</div>${deck}<div class="reference-ribbon"><strong>${mode==='gps'?'GPS-only Single Point Positioning':'Multi-Constellation Single Point Positioning'}</strong><p>This selected-epoch solution reconstructs the textbook SPP chain: measured pseudorange → satellite broadcast position → geometric range → linearized observation equation → least-squares state update → final receiver coordinates, DOP and residual diagnostics.</p></div><div id="solution-summary"><div class="section-label">${mode==='gps'?'GPS-only':'Multi-constellation'} · selected epoch solution</div><h2>${mode==='gps'?'Receiver solution from GPS pseudoranges':'Receiver solution from multi-GNSS pseudoranges'}</h2><div class="definition-strip"><article><span>What is being solved?</span><strong>Receiver coordinates and clock state</strong><p>The solver estimates the receiver position in the Earth-Centred, Earth-Fixed frame and converts the converged solution to latitude, longitude and ellipsoidal height.</p></article><article><span>What do the residuals mean?</span><strong>Range fit after estimation</strong><p>Post-fit residuals indicate how well the modeled pseudoranges agree with the observations after the least-squares update. They are not, by themselves, the position RMSE.</p></article><article><span>How is accuracy summarized?</span><strong>Geometry plus reference-relative ENU</strong><p>DOP describes geometric sensitivity, while the ENU quantities below express the difference between the converged receiver solution and the fixed reference used in this laboratory dataset.</p></article></div><div class="metrics">${[['ECEF X [m]',r.ecef_m[0]],['ECEF Y [m]',r.ecef_m[1]],['ECEF Z [m]',r.ecef_m[2]],['Latitude [°]',r.geodetic.lat_deg],['Longitude [°]',r.geodetic.lon_deg],['Ellipsoidal height [m]',r.geodetic.height_m],['Residual RMS [m]',r.residual_rms_m],...['GDOP','PDOP','HDOP','VDOP','TDOP'].map(k=>[k,r.dop[k]])].map(([k,v])=>metric(k,f(v,k.includes('[°]')?8:3))).join('')}</div>${table(['Receiver clock state','Bias [m]','Bias [s]'],systems.map(s=>[satelliteLabel(s)+' '+names[s],f(r.clocks[s].metres),exp(r.clocks[s].seconds)]))}<p>Reference-relative ENU [m]: <strong>${vec(r.enu_error_m)}</strong>. Residual RMS measures pseudorange fit; it is not position RMSE.</p></div><div class="grid"><div><h3>Satellite geometry in the ECEF frame <small>Line-of-sight geometry at the selected epoch</small></h3><div id="geometry" class="plot tall"></div></div><div><h3>Receiver skyplot at the selected epoch <small>Selected satellite is outlined for continuity with the mathematics panel</small></h3><div id="skyplot" class="plot tall"></div></div></div><div class="grid"><div><h3>Constellation participation and redundancy <small>Number of contributing satellites by GNSS system</small></h3><div id="contribution" class="plot"></div></div><div><h3>Post-fit pseudorange residuals <small>Observation-minus-model residuals after convergence</small></h3><div id="residuals" class="plot"></div></div></div><h3>Observation and satellite-state table</h3><p>Select a satellite row to inspect its H-matrix row, skyplot point and linked orbit workflow.</p>${table(['PRN','Signal','Pseudorange [m]','Phase [cycles]','C/N₀ [dB-Hz]','Xₛ [m]','Yₛ [m]','Zₛ [m]','Elevation [°]'],r.satellites.map(s=>[satelliteLabel(s.sat),s.code,f(s.pseudorange_m),f(s.phase_cycles),f(s.cn0_dbhz,1),...s.ecef_m.map(x=>f(x)),f(s.el_deg,2)]),r.satellites.map(s=>`data-sat="${s.sat}"`))}<details><summary>Satellite validation · ${(r.rejected||[]).length} excluded</summary>${exclusions}</details>${why('Receiver and satellite coordinates must share a common reference frame. For single-system SPP, at least four well-distributed satellites are required to solve three coordinates and one clock parameter. In multi-GNSS SPP, additional constellation clock states must also be observable.')}</section>`;
+    `<section><div class="section-source"><b>Academic source flow</b> Formula sequence aligned to the provided GNSS positioning PDFs</div>${deck}<div class="reference-ribbon"><strong>${mode==='gps'?'GPS-only Single Point Positioning':'Multi-Constellation Single Point Positioning'}</strong><p>This selected-epoch solution reconstructs the textbook SPP chain: measured pseudorange → satellite broadcast position → geometric range → linearized observation equation → least-squares state update → final receiver coordinates, DOP and residual diagnostics.</p></div><div id="solution-summary"><div class="section-label">${mode==='gps'?'GPS-only':'Multi-constellation'} · selected epoch solution</div><h2>${mode==='gps'?'Receiver solution from GPS pseudoranges':'Receiver solution from multi-GNSS pseudoranges'}</h2><div class="definition-strip"><article><span>What is being solved?</span><strong>Receiver coordinates and clock state</strong><p>The solver estimates the receiver position in the Earth-Centred, Earth-Fixed frame and converts the converged solution to latitude, longitude and ellipsoidal height.</p></article><article><span>What do the residuals mean?</span><strong>Range fit after estimation</strong><p>Post-fit residuals indicate how well the modeled pseudoranges agree with the observations after the least-squares update. They are not, by themselves, the position RMSE.</p></article><article><span>How is accuracy summarized?</span><strong>Geometry plus reference-relative ENU</strong><p>DOP describes geometric sensitivity, while the ENU quantities below express the difference between the converged receiver solution and the fixed reference used in this laboratory dataset.</p></article></div><div class="metrics">${[['ECEF X [m]',r.ecef_m[0]],['ECEF Y [m]',r.ecef_m[1]],['ECEF Z [m]',r.ecef_m[2]],['Latitude [°]',r.geodetic.lat_deg],['Longitude [°]',r.geodetic.lon_deg],['Ellipsoidal height [m]',r.geodetic.height_m],['Residual RMS [m]',r.residual_rms_m],...['GDOP','PDOP','HDOP','VDOP','TDOP'].map(k=>[k,r.dop[k]])].map(([k,v])=>metric(k,f(v,k.includes('[°]')?8:3))).join('')}</div>${table(['Receiver clock state','Bias [m]','Bias [s]'],systems.map(s=>[satelliteLabel(s)+' '+names[s],f(r.clocks[s].metres),exp(r.clocks[s].seconds)]))}<p>Reference-relative ENU [m]: <strong>${vec(r.enu_error_m)}</strong>. Residual RMS measures pseudorange fit; it is not position RMSE.</p></div><div class="grid"><div><h3>Satellite geometry in the ECEF frame <small>Line-of-sight geometry at the selected epoch</small></h3><div id="geometry" class="plot tall"></div></div><div><h3>Receiver skyplot at the selected epoch <small>Selected satellite is outlined for continuity with the mathematics panel</small></h3><div id="skyplot" class="plot tall"></div></div></div><div class="grid"><div><h3>GPS observation availability <small>Number of GPS observations used in the solution</small></h3><div id="contribution" class="plot"></div></div><div><h3>Post-fit pseudorange residuals <small>Observation-minus-model residuals after convergence</small></h3><div id="residuals" class="plot"></div></div></div><h3>Observation and satellite-state table</h3><p>Select a satellite row to inspect its H-matrix row, skyplot point and linked orbit workflow.</p>${table(['PRN','Signal','Pseudorange [m]','Phase [cycles]','C/N₀ [dB-Hz]','Xₛ [m]','Yₛ [m]','Zₛ [m]','Elevation [°]'],r.satellites.map(s=>[satelliteLabel(s.sat),s.code,f(s.pseudorange_m),f(s.phase_cycles),f(s.cn0_dbhz,1),...s.ecef_m.map(x=>f(x)),f(s.el_deg,2)]),r.satellites.map(s=>`data-sat="${s.sat}"`))}<details><summary>Satellite validation · ${(r.rejected||[]).length} excluded</summary>${exclusions}</details>${why('Receiver and satellite coordinates must share a common reference frame. For single-system SPP, at least four well-distributed satellites are required to solve three coordinates and one clock parameter. In multi-GNSS SPP, additional constellation clock states must also be observable.')}</section>`;
   $('iteration').innerHTML = r.iterations.map((w, i) =>
     `<option value="${i}">Iteration ${i} · Δr ${f(w.correction_m,6)} m${i===r.iterations.length-1?' · converged':''}</option>`
     ).join('');
@@ -695,28 +690,6 @@ function framePlots(s) {
   });
 }
 
-function renderDop() {
-  const rows = [solution, otherSolution].filter(Boolean);
-  $('dop-comparison').innerHTML = table(['Mode', 'Satellites', 'States', 'GDOP', 'PDOP', 'HDOP', 'VDOP', 'TDOP'], rows
-      .map(r => r.ok ? [r.mode, r.count, r.unknowns.length, ...['GDOP', 'PDOP', 'HDOP', 'VDOP', 'TDOP'].map(k => f(r
-        .dop[k]))] : [r.mode, esc(r.error), '—', '—', '—', '—', '—', '—'])) +
-    '<p class="plot-note">Multi-GNSS GDOP/TDOP include all clock states. PDOP, HDOP and VDOP describe the comparable position block.</p>';
-  plot('dop-plot', rows.filter(r => r.ok).map(r => ({
-    type: 'bar',
-    name: r.mode === 'gps' ? 'GPS-only solution' : 'Multi-GNSS solution',
-    x: ['PDOP', 'HDOP', 'VDOP'],
-    y: ['PDOP', 'HDOP', 'VDOP'].map(k => r.dop[k]),
-    marker: {
-      color: r.mode === 'gps' ? '#f5a9c8' : '#c3d1dd'
-    }
-  })), {
-    yaxis: {
-      title: 'DOP (dimensionless)'
-    },
-    barmode: 'group'
-  });
-}
-
 function renderComparison() {
   $('comparison').innerHTML = table(['Case', 'Lat [°]', 'Lon [°]', 'Height [m]', 'Horizontal error [m]', 'Up error [m]',
     '3D error [m]', 'Residual RMS [m]', 'Status'
@@ -916,23 +889,32 @@ function renderSeries() {
 }
 
 let mapRevision = 0, mapFitKey = '';
+function showMap() {
+  const rows = seriesCache.get(stateKey())?.rows || [];
+  renderMap(rows.filter(r => r.ok), stats(rows));
+}
 function renderMap(good, st) {
   const mapToken = ++mapRevision;
+  // Defer tiles and overlays until the Live Map panel is visible. Reopening
+  // reads the latest solution and series rather than retaining stale inputs.
+  if (!$('map')?.getClientRects().length) return;
   if (!window.L) {
     $('map-note').textContent = 'GIS library unavailable. Computed geodetic coordinates remain in the tables.';
     return;
   }
   if (!map) {
     map = L.map('map', {
-      preferCanvas: true
+      preferCanvas: true, scrollWheelZoom: false
     }).setView([meta.receiver_geodetic.lat_deg, meta.receiver_geodetic.lon_deg], 16);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 20,
-      attribution: '© OpenStreetMap contributors'
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 20, maxNativeZoom: 19,
+      attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, USGS, OpenStreetMap contributors'
     }).on('tileerror', () => {
       $('map-note').textContent =
         'Basemap tiles unavailable. Computed receiver overlays remain accurate; check internet access.';
     }).addTo(map);
+    L.control.scale({imperial:false}).addTo(map);
+    $('map-note').textContent='English street-map labels. Markers are computed GPS solutions; the reference is the approximate RINEX header coordinate. Use the zoom buttons and drag to pan.';
     mapLayer = L.featureGroup().addTo(map);
     const legend = L.control({
       position: 'bottomright'
@@ -949,7 +931,7 @@ function renderMap(good, st) {
   mapLayer.clearLayers();
   AccuracyStudio.mapOverlay(good, st, null);
   const marker = (g, color, text, radius = 5) => L.circleMarker([g.lat_deg, g.lon_deg], {
-    color,
+    color: color === solutionColors.reference ? "#173b56" : color,
     fillColor: color,
     fillOpacity: .8,
     radius,
@@ -965,7 +947,7 @@ function renderMap(good, st) {
   if (st) {
     const xyz = [0, 1, 2].map(i => good.reduce((sum, r) => sum + r.ecef_m[i], 0) / good.length);
     api('/api/spp/coordinates', {x:xyz[0],y:xyz[1],z:xyz[2]}).then(g => {
-      if (mapToken !== mapRevision) return;
+      if (mapToken !== mapRevision || !$('map').getClientRects().length) return;
       AccuracyStudio.mapOverlay(good, st, g);
       marker(g, solutionColors.mean, 'Mean ECEF converted to geodetic<br>' + f(g.lat_deg, 8) + '°, ' + f(g.lon_deg, 8) + '°', 7);
     }).catch(e => {
@@ -1071,17 +1053,11 @@ async function init() {
       `<option value="${i}">${i+1} / ${meta.epoch_count} · ${esc(e)}</option>`).join('');
     $('case').innerHTML = meta.cases.map((s, i) => `<option value="${i}">Case ${i} · ${esc(s)}</option>`).join('');
     const q = new URLSearchParams(location.search);
-    if (q.get('mode') === 'multi') mode = 'multi';
+    mode = 'gps';
     if (q.has('epoch')) $('epoch').value = Math.max(0, Math.min(meta.epoch_count - 1, Number(q.get('epoch')) || 0));
     if (q.has('case')) $('case').value = Math.max(0, Math.min(4, Number(q.get('case')) || 0));
-    for (const m of ['gps', 'multi']) {
-      $(m + '-mode').classList.toggle('active', m === mode);
-      $(m + '-mode').onclick = () => {
-        mode = m;
-        for (const v of ['gps', 'multi']) $(v + '-mode').classList.toggle('active', v === mode);
-        refresh();
-      };
-    }
+    $('gps-mode').classList.add('active');
+    $('gps-mode').onclick = () => { mode='gps'; refresh(); };
     for (const id of ['epoch', 'mask', 'case']) $(id).onchange = refresh;
     for (const [id, fn] of [
         ['first', () => 0],
@@ -1109,6 +1085,8 @@ async function init() {
       $('comparison-progress').textContent += ' Paused.';
     };
     $('map-home').onclick = home;
+    $('map-current').onclick=()=>{if(map&&solution?.ok)map.setView([solution.geodetic.lat_deg,solution.geodetic.lon_deg],18)};
+    $('map-reference').onclick=()=>{if(map)map.setView([meta.receiver_geodetic.lat_deg,meta.receiver_geodetic.lon_deg],17)};
     $('export').onclick = () => {
       const blob = new Blob([JSON.stringify({
           metadata: meta,

@@ -119,7 +119,14 @@ def handle_request(method, route, query_text='{}', body_text='{}'):
             mode = query.get('mode', 'gps')
             case = int(query.get('case', 0))
             mask = float(query.get('mask', 10))
-            if route == '/api/spp/epoch':
+            if route in ('/api/spp/multi-experiment', '/api/spp/multi-series'):
+                from spp.multi_constellation import experiment, series
+                weighting = query.get('weighting', 'equal')
+                if route.endswith('multi-experiment'):
+                    data = experiment(spp, int(query.get('epoch', 0)), case, mask, weighting)
+                else:
+                    data = series(spp, int(query.get('start', 0)), int(query.get('stop', 10)), query.get('systems','GEC'), case, mask, weighting, query.get('common','false') == 'true')
+            elif route == '/api/spp/epoch':
                 data = spp.solve(int(query.get('epoch', 0)), mode, case, mask)
             elif route == '/api/spp/contributions':
                 data = spp.contributions(int(query.get('epoch', 0)), mode, case, mask)

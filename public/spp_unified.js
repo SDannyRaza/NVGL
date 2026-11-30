@@ -39,10 +39,15 @@ window.SPPStudio = (() => {
   const toggleable = new Set(['clock','relativity','rotation','ionosphere','troposphere','bias']);
 
   const el = id => document.getElementById(id);
+  let resizeFrame = 0;
   function resize(){
-    requestAnimationFrame(()=>{
+    if(resizeFrame)return;
+    resizeFrame=requestAnimationFrame(()=>{
+      resizeFrame=0;
       document.querySelectorAll('.js-plotly-plot').forEach(node=>{
-        if(node.getClientRects().length && node.offsetWidth) Plotly.Plots.resize(node);
+        const bounds=node.getBoundingClientRect();
+        const nearViewport=!node.closest('#view-multi') || (bounds.bottom>=-160 && bounds.top<=innerHeight+160);
+        if(node.getClientRects().length && node.offsetWidth && nearViewport) Plotly.Plots.resize(node);
       });
       if(typeof map!=='undefined' && map && el('map')?.getClientRects().length) map.invalidateSize();
     });
@@ -50,7 +55,11 @@ window.SPPStudio = (() => {
 
   function showView(view){
     currentView=view;
+    if(el('math-topics'))el('math-topics').hidden=view!=='math';
+    if(el('error-topics'))el('error-topics').hidden=view!=='error';
     const headings={
+      map:['GPS Receiver Position on the Map','Locate the current GPS solution, inspect the reference coordinate, and fit the available epoch positions.'],
+      multi:['Multi-Constellation GNSS Positioning','GPS, Galileo and BeiDou: follow the seven-chapter lecture and inspect the reference-clock-plus-ISB experiment.'],
       overview:['Observation model and current SPP solution','Begin with the measured observations and the receiver state. Review modeled corrections at a glance.'],
       math:['Linearized pseudorange positioning mathematics','Follow the textbook derivation using actual values from the selected observation epoch.'],
       accuracy:['Position accuracy, repeatability and uncertainty','Distinguish reference-relative errors from pseudorange residuals and geometry-dependent covariance.'],
@@ -61,7 +70,9 @@ window.SPPStudio = (() => {
     if(h){const [title,desc]=headings[view]||headings.overview;h.querySelector('h2').textContent=title;h.querySelector('p').textContent=desc;}
 
     document.querySelectorAll('[data-spp-view]').forEach(node=>node.hidden=node.dataset.sppView!==view);
-    document.querySelectorAll('[data-view-button]').forEach(btn=>btn.classList.toggle('active',btn.dataset.viewButton===view));
+    document.querySelectorAll('[data-view-button]').forEach(btn=>{const on=btn.dataset.viewButton===view;btn.classList.toggle('active',on);btn.setAttribute('aria-pressed',String(on))});
+    if(view==='multi')window.SPPMulti?.show();
+    if(view==='map' && typeof showMap==='function')showMap();
     resize(); setTimeout(resize,100);
   }
 
@@ -95,12 +106,8 @@ window.SPPStudio = (() => {
       const switchHtml=toggleable.has(id)?`<label class="side-toggle" title="Enable or disable ${title}"><input type="checkbox" data-side-toggle="${id}"><span></span></label>`:'<span class="side-static">INFO</span>';
       return `<div class="side-error-row" style="--category-accent:${window.VGL_ERROR_COLORS[id]||'#89ddeb'}"><button class="side-error" data-error-topic="${id}" aria-label="Inspect ${title}"><span class="side-dot" aria-hidden="true"></span><span><strong>${title}</strong><small>${ref}</small></span></button>${switchHtml}</div>`;
     }).join('');
-    return `<div class="side-brand"><span>GNSS POSITIONING</span><strong>SPP Laboratory</strong><small>RINEX OBS + NAV → receiver solution</small></div>
-      <button class="side-main active" data-view-button="overview"><span class="side-icon">⌂</span><span><strong>SPP Overview</strong><small>Error contribution summary & current solution</small></span></button>
-      <div class="side-group"><div class="side-group-title">Positioning Mathematics</div>${math}</div>
-      <button class="side-main" data-view-button="accuracy"><span class="side-icon">σ</span><span><strong>Position Accuracy & Statistics</strong><small>ENU, RMSE, DOP and GIS interpretation</small></span></button>
-      <div class="side-group"><div class="side-group-title">GNSS Error Models</div>${errs}</div>
-      <button class="side-main" data-view-button="task"><span class="side-icon">✓</span><span><strong>Laboratory Task</strong><small>Required analysis and reporting</small></span></button>`;
+    const views=[['overview','Observations'],['math','Positioning mathematics'],['error','Correction models'],['map','Live position map'],['accuracy','Accuracy and statistics'],['multi','Multi-Constellation'],['task','Laboratory exercise']];
+    return `<nav class="spp-topic-nav" aria-label="SPP learning sequence">${views.map(([id,title],i)=>`<button type="button" data-view-button="${id}"><span>${i+1}</span>${title}</button>`).join('')}</nav><div id="math-topics" class="spp-topic-tools" hidden><details open><summary>Mathematical derivation: select a step</summary><div class="spp-math-topics">${math}</div></details></div><div id="error-topics" class="spp-topic-tools" hidden><details open><summary>Physical correction models: select a concept</summary><div class="spp-error-topics">${errs}</div></details></div>`;
   }
 
   function init(){
@@ -137,8 +144,13 @@ window.SPPStudio = (() => {
     const error=document.createElement('div'); error.id='view-error'; error.dataset.sppView='error';
     const task=document.createElement('div'); task.id='view-task'; task.dataset.sppView='task';
     error.innerHTML='<section id="error-detail" class="error-detail"><p class="loading-note">Select an error source from the left panel.</p></section><section id="case-comparison-panel" class="case-comparison-panel" hidden><div class="section-label">Controlled correction experiment</div><h2>Five-Case Receiver-Position Comparison</h2><p>Hold the observation epoch, constellation mode and elevation mask fixed. Calculate each preset model as a separate nonlinear least-squares solution; compare only cases that converge.</p><button id="compare-epoch" type="button">Calculate the five preset cases for this epoch</button><p id="compare-epoch-status" role="status"></p></section>';
-    content.append(overview,math,accuracy,error,task); workspace.append(sidebar,content);
+    const liveMap=document.createElement('section');liveMap.id='view-map';liveMap.dataset.sppView='map';
+    const mapPanel=el('map').parentElement;mapPanel.classList.add('spp-map-panel');liveMap.append(mapPanel);
+    const multi=document.createElement('section');multi.id='view-multi';multi.dataset.sppView='multi';
+    content.append(overview,math,error,liveMap,accuracy,multi,task);
+    workspace.append(sidebar,content);
     el('legend').after(workspace);
+    window.SPPMulti.mount(multi);
 
     overview.append(el('receiver-summary'),el('results'));
     math.append(el('math'));
@@ -169,7 +181,7 @@ window.SPPStudio = (() => {
     };
     sidebar.addEventListener('click',event=>{
       if(event.target.closest('.side-toggle')) return;
-      const view=event.target.closest('[data-view-button]'); if(view) showView(view.dataset.viewButton);
+      const view=event.target.closest('[data-view-button]'); if(view){if(view.dataset.viewButton==='math')selectMath(mathStep);else if(view.dataset.viewButton==='error')openError(selectedError);else showView(view.dataset.viewButton);}
       const step=event.target.closest('[data-math-step]'); if(step) selectMath(step.dataset.mathStep);
       const topic=event.target.closest('[data-error-topic]'); if(topic) openError(topic.dataset.errorTopic);
     });
@@ -189,8 +201,9 @@ window.SPPStudio = (() => {
   function refreshLayout(){
     const overview=el('view-overview'); if(!overview) return;
     const summary=el('error-summary-page'), switches=el('correction-switches'), receiver=el('receiver-summary'), results=el('results');
-    if(summary) overview.prepend(summary);
-    if(switches){ if(summary) summary.after(switches); else overview.prepend(switches); }
+    const errorView=el('view-error');
+    if(summary) errorView.prepend(summary);
+    if(switches){ if(summary) summary.after(switches); else errorView.prepend(switches); }
     if(receiver && receiver.parentElement!==overview) overview.append(receiver);
     if(results && results.parentElement!==overview) overview.append(results);
     syncErrorSwitches();
@@ -214,6 +227,12 @@ window.SPPStudio = (() => {
       if(root && !root.querySelector('.unified-observation-heading')){
         root.insertAdjacentHTML('afterbegin','<div class="unified-observation-heading"><div class="section-label">SPP observations and geometry</div><h2>RINEX Code Observations and Satellite–Receiver Geometry</h2><p>Inspect the pseudorange observations and broadcast satellite coordinates entering the current receiver solution. Selecting a satellite carries the same measurement into the mathematical and error-analysis views.</p></div>');
       }
+      if(root && !root.querySelector('.spp-model-primer')){
+        const primer=document.createElement('details');primer.className='spp-model-primer';primer.innerHTML='<summary>Observation equations and model reference</summary>';
+        const deck=root.querySelector('.definition-deck');if(deck){deck.before(primer);for(const selector of ['.section-source','.definition-deck','.reference-ribbon']){const node=root.querySelector(selector);if(node)primer.append(node)}}
+      }
+      const definitions=summary.querySelector('.definition-strip');
+      if(definitions){const guide=document.createElement('details');guide.className='spp-model-primer';guide.innerHTML='<summary>How to interpret the receiver solution</summary>';definitions.before(guide);guide.append(definitions)}
       root?.querySelectorAll('.grid > div').forEach(node=>{
         node.classList.add('figure-panel');
         if(node.querySelector('.vglm-caption'))return;

@@ -126,7 +126,7 @@ window.AccuracyStudio = (() => {
     charts.after(numerical);
     const mapPanel = $('map').parentElement;
     mapPanel.classList.add('accuracy-chart');
-    mapPanel.parentElement.classList.add('accuracy-map-grid');
+    if(mapPanel.parentElement.classList.contains('grid'))mapPanel.parentElement.classList.add('accuracy-map-grid');
     const note = document.createElement('div');
     note.id = 'map-statistics';
     note.className = 'map-statistics';

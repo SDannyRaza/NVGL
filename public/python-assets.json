@@ -12,7 +12,8 @@
     "/py/spp/least_squares.py",
     "/py/science-cache.pkl.gz",
     "/data/COM14___9600_260914_111044.26O",
-    "/data/COM14___9600_260914_111044.26P"
+    "/data/COM14___9600_260914_111044.26P",
+    "/py/spp/multi_constellation.py"
   ],
   "groups": {
     "base": [
@@ -34,7 +35,8 @@
       "/py/spp/epoch_solver.py",
       "/py/spp/error_analysis.py",
       "/py/spp/error_models.py",
-      "/py/spp/least_squares.py"
+      "/py/spp/least_squares.py",
+      "/py/spp/multi_constellation.py"
     ]
   }
 }
