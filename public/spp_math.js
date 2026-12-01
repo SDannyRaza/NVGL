@@ -42,5 +42,10 @@
     return '<code class="spp-tex-source">' + escaped + '</code>';
   }
 
-  root.SPPMath = {ready, render};
+  const escape = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  function terms(entries = []) {
+    if (!entries.length) return '';
+    return `<section class="mc-equation-terms" aria-label="Equation symbols and meanings"><h4>Meaning of each term</h4><dl>${entries.map(({symbol,meaning}) => `<div><dt>${render(symbol,false)}</dt><dd>${escape(meaning)}</dd></div>`).join('')}</dl></section>`;
+  }
+  root.SPPMath = {ready, render, terms};
 })(window);

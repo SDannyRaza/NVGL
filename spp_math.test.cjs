@@ -38,6 +38,13 @@ test('one local math download serves all 38 SPP lessons as accessible MathML', a
   assert.equal(lessons.length, 38);
   for (const lesson of lessons) {
     assert.ok(lesson.formula_tex, lesson.title);
+    assert.ok(lesson.terms.length >= 2, lesson.title + ' has a symbol glossary');
+    for (const term of lesson.terms) {
+      assert.ok(term.symbol && term.meaning, lesson.title);
+      assert.match(api.render(term.symbol, false), /<math\b/, lesson.title + ': ' + term.symbol);
+    }
+    assert.match(api.terms(lesson.terms), /Meaning of each term/);
+    assert.doesNotMatch(api.terms(lesson.terms), /spp-tex-source/);
     const html = api.render(lesson.formula_tex);
     assert.match(html, /<math\b/, lesson.title + ' could not be typeset');
     assert.match(html, /encoding="application\/x-tex"/);

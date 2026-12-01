@@ -277,3 +277,49 @@
 @supports (content-visibility:auto){
   .mc-worked-step{content-visibility:auto;contain-intrinsic-size:auto 620px}
 }
+
+/* Refined SPP reading and experimental workspace: less repetition, clear term hierarchy. */
+#view-multi .mc-intro{display:block}
+#view-multi .mc-chapter-directory .mc-chapters{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+#view-multi .mc-chapter-directory .side-sub{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:start;justify-content:start;gap:8px;white-space:normal;overflow-wrap:normal;text-align:left;line-height:1.45;padding:12px;min-height:66px;font-size:13px;font-weight:600;border-left:1px solid #365c73}
+#view-multi .mc-chapter-directory .side-sub.active{border-left-color:#6ed6df}
+#view-multi .mc-chapter-directory .side-sub span{margin:3px 0 0;font-size:11px;color:#8edcda}
+#view-multi .mc-equation-terms{margin:0 0 18px;padding:16px 18px;border:1px solid #36596e;border-radius:10px;background:#0b2031;min-width:0}
+#view-multi .mc-equation-terms h4{margin:0 0 12px;font-size:14px;letter-spacing:.025em;color:#a3e8eb}
+.mc-equation-terms dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 18px;margin:0}
+.mc-equation-terms dl>div{display:grid;grid-template-columns:minmax(84px,.34fr) minmax(0,1fr);align-items:start;gap:10px;padding:11px 0;border-top:1px solid #2c485d;min-width:0}
+.mc-equation-terms dt{font-size:17px;line-height:1.45;color:#f0f8ff;min-width:0;overflow-x:auto}
+.mc-equation-terms dd{margin:0;font-size:13px;line-height:1.65;color:#c7dce9;overflow-wrap:anywhere}
+#view-multi .mc-topic-lab-link{display:block;margin-top:15px;min-height:42px;color:#b0f3ee;border-color:#588c93;background:#173d4d;font-weight:600}
+#view-multi .mc-lab{scroll-margin-top:90px;background:#0c1d2e}
+#view-multi .mc-lab-description{max-width:80ch;color:#b6cfdd;margin-bottom:22px}
+.mc-setup{padding:18px 20px;margin:18px 0 22px;background:#12283b;border:1px solid #36576e;border-radius:12px}
+.mc-block-heading{display:flex;gap:12px;align-items:flex-start;margin:0 0 14px}
+.mc-stage-number{display:grid;place-items:center;border:1px solid #4b788c;background:#102637;border-radius:8px;color:#9be1e0;width:38px;height:38px;flex:0 0 38px;font:600 14px Consolas,monospace}
+#view-multi .mc-block-heading h4{margin:0 0 4px;font-size:17px;color:#eff7fc}
+#view-multi .mc-block-heading p{margin:0;font-size:13px;line-height:1.6;color:#a9c3d3}
+#view-multi .mc-setup .mc-experiment-controls{border:0;background:none;padding:0;margin:14px 0;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}
+#view-multi .mc-setup .mc-primary-actions{grid-column:1/-1;justify-content:flex-start}
+#view-multi .mc-primary-actions #mc-run,#view-multi #mc-start{background:#235449;color:#f0fff9;border-color:#72c7ac;font-size:14px;padding-inline:20px}
+#view-multi .mc-primary-actions #mc-export{padding-inline:16px}
+#view-multi #mc-status{font-size:13px;margin:8px 0 0;padding:8px 0 0;border-top:1px solid #315066;min-height:0}
+#view-multi #mc-lab[aria-busy=true] #mc-status{color:#ffe2a7!important}
+#view-multi .mc-result-tabs{margin:12px 0 10px}
+#view-multi .mc-result-tabs button{min-height:58px;padding:10px 12px;line-height:1.4}
+#view-multi .mc-pane-description{font-size:13px;line-height:1.65;color:#a9c8d9;margin:0 0 15px}
+#view-multi .mc-summary-metrics article{padding:14px 15px;border-top:2px solid #54999d}
+#view-multi .mc-summary-metrics strong{font-size:clamp(18px,2vw,26px);line-height:1.4}
+#view-multi .mc-next-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:16px;margin-top:20px;border:1px solid #41677d;border-radius:10px;background:#112c3e}
+.mc-next-actions>div{flex:1 1 230px}.mc-next-actions strong{color:#e9f6fc;font-size:15px}
+#view-multi .mc-next-actions p{margin:3px 0;font-size:13px;line-height:1.55}
+#view-multi .mc-next-actions button{min-height:42px;font-size:13px;border-color:#5e98a5;color:#e3fbfa}
+.mc-worked-nav{padding:13px 16px;border:1px solid #36596e;border-radius:10px;background:#0c2031;margin:0 0 18px}
+.mc-worked-nav label{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:13px;color:#b6d1df}
+.mc-worked-nav select{flex:1 1 200px;min-width:0;max-width:100%;font-size:13px}
+.mc-worked-step{scroll-margin-top:90px}
+#view-multi .mc-series-controls{padding:14px;border:1px solid #36596e;border-radius:10px;background:#102638}
+#view-multi #mc-series-run{background:#235449;color:#f0fff9;border-color:#72c7ac;font-weight:600}
+#view-multi button:focus-visible,#view-multi select:focus-visible,#view-multi input:focus-visible,#view-multi summary:focus-visible{outline:2px solid #8ee8ec;outline-offset:3px}
+@media(max-width:1150px){.mc-equation-terms dl{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){#view-multi .mc-chapter-directory .mc-chapters{display:none}#view-multi .mc-equation-terms{padding:12px}#view-multi .mc-setup{padding:14px}#view-multi .mc-result-tabs button{min-height:48px;padding:8px}.mc-equation-terms dl>div{grid-template-columns:minmax(72px,.35fr) minmax(0,1fr)}}
+@media(max-width:450px){#view-multi .mc-setup .mc-experiment-controls{grid-template-columns:minmax(0,1fr)}.mc-equation-terms dl>div{grid-template-columns:minmax(0,1fr);gap:4px}.mc-worked-nav label{display:block}.mc-worked-nav select{display:block;width:100%;margin-top:6px}#view-multi .mc-next-actions button{width:100%}}
