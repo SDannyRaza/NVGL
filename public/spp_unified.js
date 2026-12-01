@@ -57,6 +57,11 @@ window.SPPStudio = (() => {
     currentView=view;
     if(el('math-topics'))el('math-topics').hidden=view!=='math';
     if(el('error-topics'))el('error-topics').hidden=view!=='error';
+    if(el('spp-single-nav'))el('spp-single-nav').hidden=view==='multi';
+    if(el('spp-multi-nav'))el('spp-multi-nav').hidden=view!=='multi';
+    document.querySelectorAll('[data-spp-mode]').forEach(b=>{const on=b.dataset.sppMode===(view==='multi'?'multi':'single');b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});
+    const mapPanel=el('map')?.parentElement;
+    if(mapPanel && (view==='map'||view==='accuracy')) (view==='map'?el('view-map'):el('series-section')).append(mapPanel);
     const headings={
       map:['GPS Receiver Position on the Map','Locate the current GPS solution, inspect the reference coordinate, and fit the available epoch positions.'],
       multi:['Multi-Constellation GNSS Positioning','Use GPS, Galileo and BeiDou observations from one epoch to estimate receiver position, clock bias and the time offsets between systems.'],
@@ -72,7 +77,7 @@ window.SPPStudio = (() => {
     document.querySelectorAll('[data-spp-view]').forEach(node=>node.hidden=node.dataset.sppView!==view);
     document.querySelectorAll('[data-view-button]').forEach(btn=>{const on=btn.dataset.viewButton===view;btn.classList.toggle('active',on);btn.setAttribute('aria-pressed',String(on))});
     if(view==='multi')window.SPPMulti?.show();
-    if(view==='map' && typeof showMap==='function')showMap();
+    if((view==='map'||view==='accuracy') && typeof showMap==='function')showMap();
     if(view==='error' && typeof CorrectionLab!=='undefined')CorrectionLab.update();
     resize(); setTimeout(resize,100);
   }
@@ -107,8 +112,8 @@ window.SPPStudio = (() => {
       const switchHtml=toggleable.has(id)?`<label class="side-toggle" title="Enable or disable ${title}"><input type="checkbox" data-side-toggle="${id}"><span></span></label>`:'<span class="side-static">INFO</span>';
       return `<div class="side-error-row" style="--category-accent:${window.VGL_ERROR_COLORS[id]||'#89ddeb'}"><button class="side-error" data-error-topic="${id}" aria-label="Inspect ${title}"><span class="side-dot" aria-hidden="true"></span><span><strong>${title}</strong><small>${ref}</small></span></button>${switchHtml}</div>`;
     }).join('');
-    const views=[['overview','Observations'],['math','Positioning mathematics'],['error','Correction models'],['map','Live position map'],['accuracy','Accuracy and statistics'],['multi','Multi-Constellation'],['task','Laboratory exercise']];
-    return `<nav class="spp-topic-nav" aria-label="SPP learning sequence">${views.map(([id,title],i)=>`<button type="button" data-view-button="${id}"><span>${i+1}</span>${title}</button>`).join('')}</nav><div id="math-topics" class="spp-topic-tools" hidden><details open><summary>Mathematical derivation: select a step</summary><div class="spp-math-topics">${math}</div></details></div><div id="error-topics" class="spp-topic-tools" hidden><details open><summary>Physical correction models: select a concept</summary><div class="spp-error-topics">${errs}</div></details></div>`;
+    const views=[['overview','Observations'],['math','Positioning mathematics'],['error','Correction models'],['map','Live position map'],['accuracy','Accuracy and statistics'],['task','Laboratory exercise']];
+    return `<nav class="spp-mode-nav" aria-label="Positioning mode"><button type="button" data-spp-mode="single">Single Constellation SPP</button><button type="button" data-spp-mode="multi">Multi-Constellation SPP</button></nav><nav id="spp-single-nav" class="spp-topic-nav" aria-label="SPP learning sequence">${views.map(([id,title],i)=>`<button type="button" data-view-button="${id}"><span>${i+1}</span>${title}</button>`).join('')}</nav><nav id="spp-multi-nav" class="spp-topic-nav" aria-label="Multi-constellation SPP learning sequence" hidden>${[['compare','Observations'],['inspect','Positioning mathematics'],['correction','Correction models'],['map','Live position map'],['series','Accuracy and statistics'],['task','Laboratory exercise']].map(([id,title],i)=>`<button type="button" data-multi-view="${id}"><span>${i+1}</span>${title}</button>`).join('')}</nav><div id="math-topics" class="spp-topic-tools" hidden><details open><summary>Mathematical derivation: select a step</summary><div class="spp-math-topics">${math}</div></details></div><div id="error-topics" class="spp-topic-tools" hidden><details open><summary>Physical correction models: select a concept</summary><div class="spp-error-topics">${errs}</div></details></div>`;
   }
 
   function init(){
@@ -182,6 +187,8 @@ window.SPPStudio = (() => {
     };
     sidebar.addEventListener('click',event=>{
       if(event.target.closest('.side-toggle')) return;
+      const modeButton=event.target.closest('[data-spp-mode]');if(modeButton){showView(modeButton.dataset.sppMode==='multi'?'multi':'overview');return;}
+      const multiButton=event.target.closest('[data-multi-view]');if(multiButton){window.SPPMulti?.selectPane(multiButton.dataset.multiView);return;}
       const view=event.target.closest('[data-view-button]'); if(view){if(view.dataset.viewButton==='math')selectMath(mathStep);else if(view.dataset.viewButton==='error')openError(selectedError);else showView(view.dataset.viewButton);}
       const step=event.target.closest('[data-math-step]'); if(step) selectMath(step.dataset.mathStep);
       const topic=event.target.closest('[data-error-topic]'); if(topic) openError(topic.dataset.errorTopic);
@@ -204,7 +211,7 @@ window.SPPStudio = (() => {
     const summary=el('error-summary-page'), switches=el('correction-switches'), receiver=el('receiver-summary'), results=el('results');
     const errorView=el('view-error');
     if(summary) errorView.prepend(summary);
-    if(switches){ if(summary) summary.after(switches); else errorView.prepend(switches); }
+    if(switches){ const controls=document.querySelector('.session-controls');if(controls && switches.previousElementSibling!==controls)controls.after(switches); }
     if(receiver && receiver.parentElement!==overview) overview.append(receiver);
     if(results && results.parentElement!==overview) overview.append(results);
     syncErrorSwitches();

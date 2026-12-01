@@ -12,60 +12,44 @@ window.SPPMulti = (() => {
   const number=(v,d=3)=>{if(!Number.isFinite(v))return 'Unavailable';if(!formatters.has(d))formatters.set(d,new Intl.NumberFormat('en-US',{maximumFractionDigits:d}));return formatters.get(d).format(v)};
   const charts=SPPMultiRuntime.createChartQueue();
   const queueChart=(id,draw)=>charts.set(id,draw);
-  let content,chapter=0,lesson=0,payload=null,seriesData={},generation=0,busy=false,activeKey='';
+  let content,payload=null,seriesData={},generation=0,busy=false,activeKey='';
   let pane='compare';
   let seriesConfigurations=[];
-  const context=()=>({epoch:Number(get('epoch').value),mask:Number(get('mask').value),case:Number(get('mc-case').value),weighting:get('mc-weight').value});
+  const context=()=>({epoch:Number(get('epoch').value),mask:Number(get('mask').value),case:Number(get('case').value),weighting:get('mc-weight').value});
   const key=()=>JSON.stringify(context());
   const table=(heads,rows)=>`<div class="table-scroll" tabindex="0" role="region" aria-label="Numerical results; scroll horizontally for additional columns"><table><thead><tr>${heads.map(h=>`<th>${safe(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${safe(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   function mount(host){
-    host.innerHTML=`<section class="mc-intro"><div class="section-label">Measured RINEX data · shared receiver position · constellation-specific clock states</div><h2>Multi-Constellation Single Point Positioning</h2><p>Extend the same Single Constellation SPP workflow to GPS, Galileo and BeiDou. Follow the mathematics first, then solve the current RINEX epoch and inspect every numerical step from corrected pseudorange to ECEF, ENU, DOP and inter-system bias.</p></section><div class="mc-study-tools"><div class="mc-study-actions"><button type="button" id="mc-open-worked" disabled>Step-by-step calculation</button><button type="button" id="mc-open-lab" disabled>Compare configurations</button></div></div><div id="mc-loading" role="status" aria-live="polite"></div><details class="mc-chapter-directory" open><summary>Lecture chapters</summary><nav id="mc-chapters" class="mc-chapters spp-math-topics" aria-label="Multi-constellation chapters"></nav></details><section id="mc-lesson" class="mc-lesson" hidden></section>
-      <section id="mc-lab" class="mc-lab" hidden><div class="section-label">Real RINEX experiment / controlled comparisons</div><h3>Experimental Implementation and Analysis</h3><p class="mc-lab-description">Use the measured RINEX data to compare positioning configurations, follow a complete numerical solution, or analyse changes over time.</p><p id="mc-context"></p><p class="mc-note">The shared epoch and elevation mask above apply here. The correction model and relative weights below are local to this experiment; the GPS SPP workspace retains its own settings.</p><div class="mc-lab-controls"><label>Correction model<select id="mc-case">${[...document.querySelectorAll('#case option')].filter(o=>Number(o.value)<5).map(o=>`<option value="${o.value}" ${o.value==='4'?'selected':''}>${safe(o.textContent)}</option>`).join('')}</select></label><label>Relative observation weights<select id="mc-weight"><option value="equal">Equal weights</option><option value="elevation">Elevation: sin²(El)</option></select></label><button id="mc-run" type="button">Solve seven configurations</button><button id="mc-export" type="button" disabled>Export experiment JSON</button></div><p id="mc-status" role="status" aria-live="polite">Choose an epoch and solve to obtain measured results.</p><div id="mc-results" hidden><div id="mc-config-table"></div><h3>Principal Comparison: Models A, B and C</h3><p>Matched GEC observations and correction settings isolate the common-clock constraint from the ISB model. Reference-relative ENU is not surveyed accuracy.</p><div id="mc-abc"></div><p id="mc-finding" class="mc-note"></p><div class="mc-selection"><label for="mc-config">Inspect a configuration<select id="mc-config">${configs.map(s=>`<option value="${s}" ${s==='GEC'?'selected':''}>${label(s)}</option>`).join('')}</select></label></div><div id="mc-state"></div><div class="mc-charts"><article><h4>Usable Satellite Directions</h4><div id="mc-sky" class="plot"></div></article><article><h4>Position DOP Across Configurations</h4><div id="mc-dop" class="plot"></div></article></div><details><summary>Actual observations and design matrix</summary><div id="mc-observations"></div><div id="mc-exclusions"></div><div id="mc-matrix"></div></details><details><summary>Iterative weighted least-squares updates</summary><div id="mc-iterations"></div></details></div>
+    host.innerHTML=`<section id="mc-lab" class="mc-lab"><div class="section-label">Real RINEX experiment / controlled comparisons</div><h3 id="mc-view-title">Observations and current SPP solution</h3><p class="mc-lab-description">Use the measured RINEX data to compare positioning configurations, follow a complete numerical solution, or analyse changes over time.</p><p id="mc-context"></p><p class="mc-note">The shared epoch and elevation mask above apply here. The six correction switches above apply to both positioning modes. Relative weights apply only to the multi-constellation experiment.</p><div class="mc-lab-controls"><label>Relative observation weights<select id="mc-weight"><option value="equal">Equal weights</option><option value="elevation">Elevation: sin²(El)</option></select></label><button id="mc-run" type="button">Solve seven configurations</button><button id="mc-export" type="button" disabled>Export experiment JSON</button></div><p id="mc-status" role="status" aria-live="polite">Choose an epoch and solve to obtain measured results.</p><div id="mc-results" hidden><div id="mc-config-table"></div><h3>Principal Comparison: Models A, B and C</h3><p>Matched GEC observations and correction settings isolate the common-clock constraint from the ISB model. Reference-relative ENU is not surveyed accuracy.</p><div id="mc-abc"></div><p id="mc-finding" class="mc-note"></p><div class="mc-selection"><label for="mc-config">Inspect a configuration<select id="mc-config">${configs.map(s=>`<option value="${s}" ${s==='GEC'?'selected':''}>${label(s)}</option>`).join('')}</select></label></div><div id="mc-state"></div><div class="mc-charts"><article><h4>Usable Satellite Directions</h4><div id="mc-sky" class="plot"></div></article><article><h4>Position DOP Across Configurations</h4><div id="mc-dop" class="plot"></div></article></div><details><summary>Actual observations and design matrix</summary><div id="mc-observations"></div><div id="mc-exclusions"></div><div id="mc-matrix"></div></details><details><summary>Iterative weighted least-squares updates</summary><div id="mc-iterations"></div></details></div>
       <section class="mc-series"><h3>Epoch-Series Analysis</h3><p>Calculate consecutive epochs for one configuration or all seven. Failed epochs remain gaps. Stop pauses after the current batch of at most 25 epochs.</p><div class="mc-lab-controls"><label>Configurations<select id="mc-series-config">${configs.map(s=>`<option value="${s}" ${s==='GEC'?'selected':''}>${label(s)}</option>`).join('')}<option value="all">All seven configurations</option></select></label><label>Epochs from current selection<input id="mc-epochs" type="number" min="2" max="${meta.epoch_count}" value="100" step="1"></label><button id="mc-series-run" type="button">Calculate series</button><button id="mc-stop" type="button" hidden>Stop calculation</button></div><p id="mc-series-status" role="status"></p><div id="mc-series-results" hidden><div id="mc-statistics"></div><label class="mc-metric-label">Graph topic<select id="mc-series-metric"><option value="dop">Position DOP</option><option value="redundancy">Observations and redundancy</option><option value="enu">ENU repeatability</option><option value="isb">Inter-system biases</option></select></label><div id="mc-series-plot" class="plot"></div><div id="mc-scatter" class="plot" hidden></div></div></section></section>`;
     enhanceLayout(host);
-    get('mc-run').onclick=run;get('mc-config').onchange=renderSelected;
+    get('mc-run').onclick=run;get('mc-config').onchange=()=>{renderSelected();renderCorrections();renderAccuracy()};
     get('mc-series-run').onclick=runSeries;get('mc-stop').onclick=()=>{generation++;setBusy(false);if(Object.values(seriesData).some(rows=>rows.length)){get('mc-series-results').hidden=false;renderSeries()}get('mc-series-status').textContent+=' Stopped; completed batches are retained.';if(get('mc-status').textContent.startsWith('Solving'))get('mc-status').textContent='Stopped; the pending result will be discarded.'};
     get('mc-series-metric').onchange=renderSeries;
     get('mc-series-field').onchange=renderSeries;
     get('mc-comparison-metric').onchange=renderGeometryComparison;
     get('mc-repeatability-metric').onchange=renderRepeatability;
-    get('mc-case').onchange=invalidate;get('mc-weight').onchange=invalidate;
+    get('mc-weight').onchange=contextChanged;
     get('mc-export').onclick=exportData;
   }
   function enhanceLayout(host){
-    function openExperiment(selectedPane) {
-      chapter = 5;
-      lesson = 3;
-      renderLesson();
-      selectPane(selectedPane);
-      const target = selectedPane === 'inspect' ? get('mc-pane-inspect') : get('mc-lab');
-      target.scrollIntoView({block:'start'});
-      if (selectedPane === 'inspect' && !payload && !busy) run();
-    }
-    get('mc-open-lab').onclick = () => openExperiment('compare');
-    get('mc-open-worked').onclick = () => openExperiment('inspect');
-    const mobile=document.createElement('label');mobile.className='mc-mobile-chapters';mobile.innerHTML='Chapter <select id="mc-chapter-select" aria-label="Multi-constellation chapter"></select>';get('mc-chapters').before(mobile);
-    get('mc-chapter-select').onchange=()=>{chapter=Number(get('mc-chapter-select').value);lesson=0;renderLesson()};
-    const lab=get('mc-lab'),toolbar=document.createElement('div');toolbar.className='mc-result-tabs';toolbar.setAttribute('role','tablist');toolbar.setAttribute('aria-label','Experiment workflow');
-    toolbar.innerHTML=['compare','inspect','series'].map((id,i)=>`<button type="button" id="mc-tab-${id}" role="tab" data-mc-pane="${id}" aria-controls="mc-pane-${id}" aria-selected="${i===0}" tabindex="${i===0?0:-1}"><span>0${i+1}</span><strong>${['Compare configurations','Step-by-step solution','Analyse a series'][i]}</strong><span class="mc-tab-short">${['Compare','Steps','Series'][i]}</span></button>`).join('');
-    const panels={};for(const id of ['compare','inspect','series']){const panel=document.createElement('div');panel.id='mc-pane-'+id;panel.className='mc-result-pane';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','mc-tab-'+id);panel.tabIndex=0;panels[id]=panel;lab.append(panel)}
-    const controls=get('mc-case').closest('.mc-lab-controls');controls.classList.add('mc-experiment-controls');
+    const lab=get('mc-lab');
+    const panels={};for(const id of ['compare','inspect','series']){const panel=document.createElement('div');panel.id='mc-pane-'+id;panel.className='mc-result-pane';panels[id]=panel;lab.append(panel)}
+    const controls=get('mc-weight').closest('.mc-lab-controls');controls.classList.add('mc-experiment-controls');
     const actions=document.createElement('div');actions.className='mc-primary-actions';actions.append(get('mc-run'),get('mc-export'),get('mc-stop'));controls.append(actions);get('mc-run').textContent='Solve current epoch';
-    get('mc-status').after(toolbar);
     const setup=document.createElement('section');setup.className='mc-setup';setup.innerHTML='<div class="mc-block-heading"><span class="mc-stage-number">01</span><div><h4>Configure the experiment</h4><p>Set the observation epoch and elevation mask in the shared controls above, then select correction and weighting models here.</p></div></div>';
     get('mc-context').before(setup);setup.append(get('mc-context'),controls,get('mc-status'));
-    const resultsHeading=document.createElement('div');resultsHeading.className='mc-block-heading';resultsHeading.innerHTML='<span class="mc-stage-number">02</span><div><h4>Explore the results</h4><p>Choose one analysis workspace. Your current experiment settings remain shared.</p></div>';toolbar.before(resultsHeading);
     const tabDescriptions={compare:'Compare availability, geometry and clock models for the seven configurations.',inspect:'Select a configuration and trace the actual calculations, from observations to position and clock estimates.',series:'Evaluate repeatability, geometry, redundancy and biases over consecutive epochs.'};
     for(const [id,description] of Object.entries(tabDescriptions)){const hint=document.createElement('p');hint.className='mc-pane-description';hint.textContent=description;panels[id].prepend(hint)}
     const scope=lab.querySelector(':scope > .mc-note'),help=document.createElement('details');help.className='mc-settings-help';help.innerHTML='<summary>Shared settings and model scope</summary>';scope.before(help);help.append(scope);
     panels.compare.append(get('mc-results'));
     const empty=document.createElement('div');empty.id='mc-compare-empty';empty.className='mc-empty';empty.innerHTML='<strong>Compare seven positioning configurations</strong><p>Solve the current epoch to compare availability, geometry and the common-clock versus ISB models.</p><button type="button" id="mc-start">Solve current epoch</button>';panels.compare.append(empty);get('mc-start').onclick=()=>get('mc-run').click();
-    const metrics=document.createElement('div');metrics.id='mc-compare-metrics';metrics.className='mc-summary-metrics';get('mc-config-table').before(metrics);
+    const metrics=document.createElement('div');metrics.id='mc-compare-metrics';metrics.className='mc-summary-metrics';get('mc-config-table').before(metrics);const overview=document.createElement('article');overview.className='academic-panel';overview.id='mc-receiver-overview';overview.innerHTML='<h3>Selected receiver solution</h3><div id="mc-receiver-metrics" class="metrics"></div><h3>RINEX code observations</h3><div id="mc-overview-observations"></div>';metrics.before(overview);
     const tableHint=document.createElement('p');tableHint.className='mc-table-hint';tableHint.textContent='Swipe the table to see rank, DOP and residuals.';get('mc-config-table').after(tableHint);
     const models=document.createElement('div');models.id='mc-model-cards';models.className='mc-model-cards';get('mc-abc').before(models);
     const fullABC=document.createElement('details');fullABC.className='mc-disclosure';fullABC.innerHTML='<summary>Full Model A / B / C numerical comparison</summary>';get('mc-abc').before(fullABC);fullABC.append(get('mc-abc'));
     const inspectContent=document.createElement('div');inspectContent.id='mc-inspect-content';inspectContent.hidden=true;inspectContent.innerHTML='<p id="mc-inspect-status" class="mc-series-summary" role="status"></p>';
-    panels.inspect.append(host.querySelector('.mc-selection'));
+    setup.append(host.querySelector('.mc-selection'));
+    const configLabel=get('mc-config').closest('label');configLabel.firstChild.textContent='Positioning configuration';
     const inspectEmpty=document.createElement('p');inspectEmpty.id='mc-inspect-empty';inspectEmpty.className='mc-empty';inspectEmpty.textContent='Solve the current epoch first, then choose a configuration to inspect its state, satellite geometry and design matrix.';panels.inspect.append(inspectEmpty,inspectContent);
     const stateDetails=document.createElement('details');stateDetails.className='mc-disclosure';stateDetails.innerHTML='<summary>Complete estimated position and clock state</summary>';stateDetails.append(get('mc-state'));
     const chartGrid=host.querySelector('.mc-charts');chartGrid.classList.add('mc-inspect-charts');
@@ -77,14 +61,14 @@ window.SPPMulti = (() => {
     const comparisonKey=document.createElement('p');comparisonKey.className='mc-small-note';comparisonKey.textContent='G = GPS; E = Galileo; C = BeiDou. A plus sign denotes a combined solution. Hover over a bar for its value; select a legend entry to hide or show a series.';comparisons.append(comparisonKey);
     const availabilityNote=document.createElement('p');availabilityNote.className='mc-small-note';availabilityNote.textContent='Usable observations pass the current mask and model validation. A larger count alone does not establish a more accurate position.';get('mc-availability').after(availabilityNote);
     const numerical=document.createElement('details');numerical.className='mc-disclosure';numerical.innerHTML='<summary>Full numerical comparison and solution status</summary>';get('mc-config-table').before(numerical);numerical.append(get('mc-config-table'),tableHint);
-    const next=document.createElement('div');next.className='mc-next-actions';next.innerHTML='<div><strong>Continue your analysis</strong><p>Inspect the numerical solution or compare multiple observation epochs.</p></div><button type="button" data-next="inspect">View worked solution</button><button type="button" data-next="series">Analyse epoch series</button>';get('mc-results').append(next);next.querySelectorAll('button').forEach(b=>b.onclick=()=>{selectPane(b.dataset.next);toolbar.scrollIntoView({block:'start'})});
+    const next=document.createElement('div');next.className='mc-next-actions';next.innerHTML='<div><strong>Continue your analysis</strong><p>Inspect the numerical solution or compare multiple observation epochs.</p></div><button type="button" data-next="inspect">View worked solution</button><button type="button" data-next="series">Analyse epoch series</button>';get('mc-results').append(next);next.querySelectorAll('button').forEach(b=>b.onclick=()=>{selectPane(b.dataset.next);document.getElementById('spp-multi-nav')?.scrollIntoView({block:'start'})});
     const isbs=document.createElement('article');isbs.innerHTML='<h4>Effective Inter-System Biases</h4><div id="mc-isb-summary"></div><p class="mc-small-note">Clock differences include receiver code-delay differences and remaining time-system offsets. They are not independently calibrated time-transfer measurements.</p>';chartGrid.append(isbs);
     const worked = document.createElement('section');
     worked.id = 'mc-worked';
     inspectContent.append(worked, chartGrid, stateDetails);
     for(const id of ['mc-observations','mc-iterations'])inspectContent.append(get(id).closest('details'));
     const series=lab.querySelector('.mc-series');panels.series.append(series);series.querySelector('.mc-lab-controls').classList.add('mc-series-controls');
-    get('mc-series-config').value='all';
+    get('mc-series-config').innerHTML='<option value="selected">Selected configuration</option><option value="all">All seven configurations</option>';get('mc-series-config').value='selected';
     const statistics=document.createElement('details');statistics.className='mc-disclosure';statistics.innerHTML='<summary>Full numerical statistics and reference-relative RMSE</summary>';get('mc-statistics').before(statistics);statistics.append(get('mc-statistics'));get('mc-series-results').append(statistics);
     const seriesSummary=document.createElement('div');seriesSummary.id='mc-series-summary';seriesSummary.className='mc-series-summary';get('mc-series-results').prepend(seriesSummary);
     const reminder=document.createElement('p');reminder.className='mc-small-note';reminder.textContent='ENU values use the approximate RINEX header reference. Precision describes spread about the mean; absolute positioning accuracy requires a surveyed reference.';seriesSummary.after(reminder);
@@ -93,65 +77,49 @@ window.SPPMulti = (() => {
     const seriesKey=document.createElement('p');seriesKey.className='mc-small-note';seriesKey.textContent='G = GPS; E = Galileo; C = BeiDou. Configuration colours stay consistent across the series graphs. Select one indicator for a clear comparison, or all indicators for a detailed view.';get('mc-series-plot').before(seriesKey);
     const repeatability=document.createElement('article');repeatability.className='mc-repeatability';repeatability.innerHTML='<h4>Position Repeatability Across Configurations</h4><label class="mc-metric-label">Summary indicator<select id="mc-repeatability-metric"><option value="sd">Spread about the mean (population standard deviation)</option><option value="rmse">RMSE relative to the approximate header coordinate</option></select></label><p id="mc-matched-epochs" class="mc-small-note"></p><div id="mc-repeatability" class="plot" role="img" aria-label="Matched-epoch position comparison across constellations"></div>';get('mc-scatter').after(repeatability);
     host.querySelectorAll('.mc-charts article, .mc-repeatability').forEach(card => card.classList.add('figure-panel'));
-    toolbar.querySelectorAll('button').forEach((button,i,buttons)=>{
-      button.onclick=()=>selectPane(button.dataset.mcPane);
-      button.onkeydown=event=>{let next;if(event.key==='ArrowRight')next=(i+1)%3;else if(event.key==='ArrowLeft')next=(i+2)%3;else if(event.key==='Home')next=0;else if(event.key==='End')next=2;else return;event.preventDefault();selectPane(buttons[next].dataset.mcPane);buttons[next].focus()};
-    });
+    // One common six-view navigation; no nested chapter or experiment tab strips.
+    for(const id of ['correction','map','task']){const panel=document.createElement('div');panel.id='mc-pane-'+id;panel.className='mc-result-pane';lab.append(panel)}
+    get('mc-pane-correction').innerHTML='<section class="academic-panel"><div class="section-label">Physical observation model</div><h3>Applied Correction Models</h3><p>Use the shared six correction switches above. Each change re-solves the measured observations. The table reports the first linearization, not an independent error budget.</p><div id="mc-correction-data"></div><div id="mc-correction-theory"></div></section>';
+    get('mc-pane-task').innerHTML='<section class="academic-panel"><h3>Multi-Constellation SPP Laboratory Task</h3><ol><li>Compare single, dual and triple constellation configurations at the same epoch and mask.</li><li>Reproduce the 12-step numerical solution and explain each clock and ISB state.</li><li>Toggle correction models independently and compare the resulting positions, residuals and DOP.</li><li>Calculate an epoch series. Report ENU, horizontal RMSE, CEP50, 2DRMS and R95; explain the reference limitations.</li><li>Compare the common-clock and estimated-ISB models and export the results.</li></ol></section>';
+    const accuracy=document.createElement('article');accuracy.id='mc-accuracy-panel';accuracy.className='accuracy-chart spp-map-panel';accuracy.innerHTML=`<div class="section-label">Receiver position and empirical accuracy</div><h3>Multi-Constellation Receiver Position</h3><div class="spp-map-actions"><button id="mc-map-current" type="button">Current solution</button><button id="mc-map-reference" type="button">Reference location</button><button id="mc-map-home" type="button">Fit all positions</button></div><div class="spp-map-actions"><button id="mc-reference-view" type="button" aria-pressed="true" class="active">Reference-centred accuracy</button><button id="mc-centered-view" type="button" aria-pressed="false">Mean-centred repeatability</button></div><div id="mc-map-statistics" class="map-statistics"></div><div id="mc-map" aria-label="Interactive geographic map of computed receiver positions"></div><p class="mc-small-note" id="mc-map-note">Street basemap requires internet. Computed markers and circles remain available without tiles. Circles require at least two successful epochs.</p><h3>Horizontal Position Error Distribution</h3><div id="mc-accuracy-scatter" class="plot"></div><p class="mc-small-note">CEP50 and R95 are empirical radial percentiles; 2DRMS is twice the horizontal RMS distance from the chosen centre. The RINEX reference is approximate, not surveyed truth.</p></article>`;
+    get('mc-pane-map').append(accuracy);initAccuracy();
+    // Replace all analytical select menus with visible, keyboard-operable button choices.
+    host.querySelectorAll('select').forEach(makeChoices);
     host.addEventListener('toggle',()=>{charts.flush();window.SPPStudio?.resize()},true);
     selectPane('compare');
   }
+  const paneTitles={compare:'Observations and current SPP solution',inspect:'Positioning mathematics',correction:'Correction models',map:'Live position map',series:'Accuracy and statistics',task:'Laboratory exercise'};
   function selectPane(value){
-    pane=value;for(const id of ['compare','inspect','series']){const active=id===pane;get('mc-pane-'+id).hidden=!active;get('mc-tab-'+id).setAttribute('aria-selected',String(active));get('mc-tab-'+id).tabIndex=active?0:-1}
-    if (pane === 'inspect') renderWorkedSolution();
+    if(!paneTitles[value])return;pane=value;
+    for(const id of Object.keys(paneTitles))get('mc-pane-'+id).hidden=id!==pane;
+    document.querySelectorAll('[data-multi-view]').forEach(b=>{const on=b.dataset.multiView===pane;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});
+    get('mc-view-title').textContent=paneTitles[pane];
+    if(pane==='inspect')renderWorkedSolution();
+    if(pane==='map'||pane==='series'){const target=pane==='map'?get('mc-pane-map'):get('mc-pane-series');target.append(get('mc-accuracy-panel'));renderAccuracy()}
+    if(pane==='correction')renderCorrections();
     charts.flush();window.SPPStudio?.resize();
   }
-  async function show(){
-    if (!content) {
-      const status = get('mc-loading');
-      status.textContent = 'Loading multi-constellation positioning mathematics…';
-      try {
-        const [lessons] = await Promise.all([
-          fetch(get('spp-multi-content').dataset.src).then(response => {
-            if (!response.ok) throw Error('The positioning lessons could not be loaded.');
-            return response.json();
-          }),
-          window.SPPMath.ready().catch(() => {})
-        ]);
-        content = lessons;
-        status.textContent = '';
-      } catch (error) {
-        status.textContent = error.message;
-        return;
-      }
-    }
-    renderLesson();
-    invalidate();
+  function makeChoices(select){
+    const group=document.createElement('div');group.className='mc-choice-group';group.setAttribute('role','group');group.setAttribute('aria-label',select.closest('label')?.firstChild?.textContent?.trim()||select.id);
+    select.hidden=true;select.after(group);
+    function sync(){group.innerHTML='';for(const option of select.options){const b=document.createElement('button');b.type='button';b.textContent=option.textContent;b.classList.toggle('active',option.selected);b.setAttribute('aria-pressed',String(option.selected));b.onclick=()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));sync()};group.append(b)}}
+    new MutationObserver(sync).observe(select,{childList:true,subtree:true});select.addEventListener('change',sync);sync();
   }
-  function renderLesson(){
-    get('mc-open-lab').disabled=false;
-    get('mc-open-worked').disabled=false;
-    const c=content[chapter],l=c.lessons[lesson],offset=content.slice(0,chapter).reduce((n,s)=>n+s.lessons.length,0);
-    if(!get('mc-chapters').children.length){
-      get('mc-chapters').innerHTML=content.map((s,i)=>`<button class="side-sub" type="button" data-mc-chapter="${i}"><span>${String(i+1).padStart(2,'0')}</span>${safe(s.title)}</button>`).join('');
-      get('mc-chapters').querySelectorAll('button').forEach(b=>b.onclick=()=>{chapter=Number(b.dataset.mcChapter);lesson=0;renderLesson()});
-      get('mc-chapter-select').innerHTML=content.map((s,i)=>`<option value="${i}">${i+1}. ${safe(s.title)}</option>`).join('');
-    }
-    get('mc-chapters').querySelectorAll('button').forEach(b=>{const active=Number(b.dataset.mcChapter)===chapter;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});
-    get('mc-chapter-select').value=String(chapter);
-    get('mc-lesson').hidden=false;
-    get('mc-lesson').innerHTML=`<div class="mc-lesson-top"><span class="section-label">Chapter ${chapter+1} of ${content.length} · Topic ${offset+lesson+1} of ${content.reduce((n,c)=>n+c.lessons.length,0)}</span><div class="mc-topic-actions"><button id="mc-prev" type="button" ${chapter===0&&lesson===0?'disabled':''}>Previous</button><select id="mc-topic" aria-label="Topic within this chapter">${c.lessons.map((s,i)=>`<option value="${i}" ${i===lesson?'selected':''}>${String(offset+i+1).padStart(2,'0')} · ${safe(s.title)}</option>`).join('')}</select><button id="mc-next" type="button" ${chapter===6&&lesson===c.lessons.length-1?'disabled':''}>Next</button></div></div><progress class="mc-reading-progress" max="38" value="${offset+lesson+1}" aria-label="Current topic in lecture"></progress><h3>${safe(l.title)}</h3><p class="mc-objective">${safe(c.objective)}</p><div class="mc-definition"><strong>Definition</strong><p>${safe(l.definition)}</p></div><div class="formula-board mc-lecture-equation"><h4>Mathematical model</h4><div class="equation">${window.SPPMath.render(l.formula_tex)}</div></div>${window.SPPMath.terms(l.terms)}<p>${safe(l.explanation)}</p><details class="mc-source-disclosure"><summary>Textbook reference and equation convention</summary><p class="mc-source">Theoretical reference: ${safe(c.source)}. Equations are adapted to metre-valued clock parameters used in this laboratory.</p></details>`;
-    get('mc-topic').onchange=()=>{lesson=Number(get('mc-topic').value);renderLesson();get('mc-topic').focus({preventScroll:true})};
-    get('mc-prev').onclick=()=>{if(lesson)lesson--;else{chapter--;lesson=content[chapter].lessons.length-1}renderLesson();get(get('mc-prev').disabled?'mc-next':'mc-prev').focus({preventScroll:true})};
-    get('mc-next').onclick=()=>{if(lesson<c.lessons.length-1)lesson++;else{chapter++;lesson=0}renderLesson();get(get('mc-next').disabled?'mc-prev':'mc-next').focus({preventScroll:true})};
-    get('mc-lab').hidden=chapter!==5;
-    if(chapter===5){const action=document.createElement('button');action.type='button';action.className='mc-topic-lab-link';action.textContent='Open related experiment ↓';action.onclick=()=>{selectPane(lesson===2||lesson===4?'inspect':lesson>=5&&lesson<=8?'series':'compare');get('mc-lab').scrollIntoView({block:'start'})};get('mc-lesson').append(action)}
-    window.SPPStudio?.resize();
+  async function show(){
+    selectPane(pane);invalidate();if(!payload&&!busy)run();
+    if(!content){try{const [lessons]=await Promise.all([fetch(get('spp-multi-content').dataset.src).then(r=>{if(!r.ok)throw Error('Theory unavailable');return r.json()}),window.SPPMath.ready().catch(()=>{})]);content=lessons;renderCorrections();if(pane==='inspect')renderWorkedSolution()}catch(error){get('mc-correction-theory').textContent=error.message}}
+  }
+  function contextChanged(){invalidate();if(!get('view-multi').hidden&&!busy&&!payload)run()}
+  function renderCorrections(){
+    const r=payload?.configurations.find(x=>x.configuration===get('mc-config').value);const host=get('mc-correction-data');if(!host)return;
+    if(!r?.ok){host.textContent=r?.error||'Solve the selected epoch to inspect applied correction terms.'}else{const rows=r.first_linearization?.observations||[];host.innerHTML='<p>Selected configuration: '+safe(label(r.configuration))+'</p>'+table(['Correction','Applied'],Object.entries(r.corrections||{}).map(([k,v])=>[k,v?'ON':'OFF']))+'<h4>Per-satellite corrections at the first linearization</h4>'+table(['Satellite','Satellite clock [m]','Ionosphere [m]','Troposphere [m]','Group delay [m]','Corrected code [m]'],rows.map(a=>[a.sat,number(a.clock_m,4),number(a.iono_m,4),number(a.tropo_m,4),number(a.bias_m,4),number(a.corrected_m,3)]))+'<p>Satellite clock includes the enabled periodic relativistic component. Earth rotation changes satellite coordinates rather than adding a separate column here. Disabled terms are not applied. See Positioning mathematics for the calculation.</p>'}
+    if(content&&!get('mc-correction-theory').children.length){const topics=content[2].lessons.slice(0,3).concat(content[3].lessons.slice(0,3));get('mc-correction-theory').innerHTML=topics.map(l=>`<article class="academic-panel"><h4>${safe(l.title)}</h4><p>${safe(l.definition)}</p><div class="formula-board"><div class="equation">${window.SPPMath.render(l.formula_tex)}</div></div>${window.SPPMath.terms(l.terms)}<p>${safe(l.explanation)}</p></article>`).join('')}
   }
   function invalidate(){
-    if(!get('mc-case'))return;
+    if(!get('mc-weight'))return;
     const next=key(),index=Number(get('epoch').value),timestamp=(meta.epochs?.[index]||'').replace('T',' ');get('mc-context').textContent=`Epoch ${index+1} of ${meta.epoch_count} / ${timestamp} GPS / ${get('mask').value}\u00b0 elevation mask`;
     if(activeKey&&activeKey!==next){generation++;charts.clear();payload=null;seriesData={};get('mc-results').hidden=true;get('mc-compare-empty').hidden=false;get('mc-inspect-content').hidden=true;get('mc-inspect-empty').hidden=false;get('mc-series-results').hidden=true;get('mc-status').textContent='Settings changed. Recalculate to use the current epoch, mask, corrections and weights.';setBusy(false);get('mc-export').disabled=true}
-    activeKey=next;
+    activeKey=next;if(pane==='map'||pane==='series')renderAccuracy();if(pane==='correction')renderCorrections();
   }
   function setBusy(value){busy=value;get('mc-start').disabled=value;get('mc-lab').setAttribute('aria-busy',String(value));get('mc-run').disabled=value;get('mc-series-run').disabled=value;get('mc-stop').hidden=!value}
   async function run(){
@@ -169,7 +137,7 @@ window.SPPMulti = (() => {
     get('mc-abc').innerHTML=table(['Model','Configuration','Unknowns','ISBs estimated','Residual RMS [m]','East [m]','North [m]','Up [m]'],models.map((r,i)=>['ABC'[i],label(r.configuration),r.unknown_count,i===2?'Yes':i===0?'Not required':'No',r.ok?number(r.residual_rms_m):r.error,...[0,1,2].map(j=>r.ok?number(r.enu_m[j]):'—')]));
     get('mc-model-cards').innerHTML=models.map((r,i)=>`<article class="mc-model-card"><span class="mc-model-code">Model ${'ABC'[i]}</span><h4>${['GPS baseline','Common clock','ISBs estimated'][i]}</h4><p>${safe(label(r.configuration))}</p><strong>${r.ok?number(r.residual_rms_m)+'<small> m residual RMS</small>':'Unavailable'}</strong><span>${r.unknown_count} unknowns${i===2?' / relative clocks estimated':''}</span>${r.ok?'':`<p class="mc-model-error">${safe(r.error)}</p>`}</article>`).join('');
     const b=models[1],c=models[2];get('mc-finding').textContent=b.ok&&c.ok?`Computed at this epoch: releasing the common-clock constraint changes the GEC position by ${number(Math.hypot(...c.ecef_m.map((v,i)=>v-b.ecef_m[i])))} m. Compare this model effect with the residuals and geometry; it does not establish an improvement in surveyed accuracy.`:'One or more comparison models failed. Inspect the configuration and validation information before drawing a conclusion.';
-    renderGeometryComparison();renderSelected();
+    renderGeometryComparison();renderSelected();renderCorrections();renderAccuracy();
   }
   function renderGeometryComparison(){
     if(!payload)return;
@@ -191,6 +159,8 @@ window.SPPMulti = (() => {
   function renderSelected(){
     if(!payload)return;get('mc-inspect-content').hidden=false;get('mc-inspect-empty').hidden=true;const r=payload.configurations.find(x=>x.configuration===get('mc-config').value);
     renderWorkedSolution();
+    get('mc-receiver-metrics').innerHTML=r.ok?[['Configuration',label(r.configuration)],['Latitude [°]',number(r.geodetic.lat_deg,8)],['Longitude [°]',number(r.geodetic.lon_deg,8)],['Height [m]',number(r.geodetic.height_m,3)],['Satellites used',r.count],['Position DOP',number(r.dop.PDOP)],['Unknown states',r.unknown_count],['Residual RMS [m]',number(r.residual_rms_m)]].map(([k,v])=>`<article class="metric"><span>${safe(k)}</span><strong>${safe(v)}</strong></article>`).join(''):`<p>${safe(r.error)}</p>`;
+    get('mc-overview-observations').innerHTML=r.ok?table(['Satellite','Code','Pseudorange [m]','Azimuth [°]','Elevation [°]','Residual [m]'],r.satellites.map(s=>[s.sat,s.code,number(s.pseudorange_m,3),number(s.az_deg,2),number(s.el_deg,2),number(s.residual_m,3)])):'';
     get('mc-inspect-status').textContent=r.ok?`${label(r.configuration)} / ${r.count} usable observations / ${r.unknown_count} states / rank ${r.rank} / residual RMS ${number(r.residual_rms_m)} m`:`${label(r.configuration)}: ${r.error}`;
     get('mc-exclusions').innerHTML=table(['Excluded satellite','Validation reason'],(r.rejected||[]).map(s=>[s.sat,s.reason]));
     get('mc-isb-summary').innerHTML=r.ok?(Object.keys(r.isb).length?Object.entries(r.isb).map(([system,value])=>`<div class="mc-isb-value"><span>${safe(systems[system])} minus ${safe(systems[r.reference_system])}</span><strong>${number(value.metres,4)} <small>m</small></strong><span>${number(value.nanoseconds,3)} ns</span></div>`).join(''):'<p>This single-constellation solution estimates its own receiver clock and requires no inter-system bias.</p>'):'<p>No bias estimate is available for this configuration.</p>';
@@ -206,7 +176,7 @@ window.SPPMulti = (() => {
   async function runSeries(){
     if(busy)return;invalidate();const params=context(),length=Number(get('mc-epochs').value);
     if(!Number.isInteger(length)||length<2||length>meta.epoch_count){get('mc-series-status').textContent='Choose an integer epoch count between 2 and '+meta.epoch_count;return}
-    const token=++generation,chosen=get('mc-series-config').value==='all'?configs:[get('mc-series-config').value],stop=Math.min(meta.epoch_count,params.epoch+length);seriesData={};seriesConfigurations=[...chosen];get('mc-series-results').hidden=true;setBusy(true);
+    const token=++generation,chosen=get('mc-series-config').value==='all'?configs:[get('mc-config').value],stop=Math.min(meta.epoch_count,params.epoch+length);seriesData={};seriesConfigurations=[...chosen];get('mc-series-results').hidden=true;setBusy(true);
     for(const configuration of chosen)seriesData[configuration]=[];
     try{
       // Keep each 25-epoch working set in the bounded satellite-geometry cache.
@@ -239,7 +209,7 @@ window.SPPMulti = (() => {
       return plot('mc-series-plot',traces,{xaxis:{title:'Observation epoch [GPS]'},yaxis:{title:units[metric]},legend:{orientation:'h'},margin:{l:70,r:20,t:20,b:100},annotations:traces.length?[]:[{text:'No requested configuration estimates this ISB parameter.',xref:'paper',yref:'paper',x:.5,y:.5,showarrow:false}]});
     });
     get('mc-scatter').hidden=metric!=='enu';if(metric==='enu')queueChart('mc-scatter',()=>plot('mc-scatter',entries.map(([name,all])=>({type:'scatter',mode:'markers',name:name.length===1?label(name):[...name].join(' + '),x:all.filter(r=>r.ok).map(r=>r.enu_m[0]),y:all.filter(r=>r.ok).map(r=>r.enu_m[1]),marker:{size:5,color:configColors[name]}})),{xaxis:{title:'East [m]'},yaxis:{title:'North [m]',scaleanchor:'x',scaleratio:1},margin:{l:65,r:20,t:15,b:60}}));
-    renderRepeatability();
+    renderRepeatability();renderAccuracy();
   }
   function renderRepeatability(){
     queueChart('mc-repeatability',()=>{
@@ -251,6 +221,33 @@ window.SPPMulti = (() => {
     });
   }
 
+  let mcMap,mcLayers,mcCentered=false,mapGeneration=0,lastMapFit='';
+  function initAccuracy(){
+    get('mc-map-reference').onclick=()=>mcMap?.setView([meta.receiver_geodetic.lat_deg,meta.receiver_geodetic.lon_deg],18);
+    get('mc-map-current').onclick=()=>{const r=payload?.configurations.find(x=>x.configuration===get('mc-config').value);if(r?.ok)mcMap?.setView([r.geodetic.lat_deg,r.geodetic.lon_deg],19)};
+    get('mc-map-home').onclick=()=>{if(mcLayers?.getLayers().length)mcMap.fitBounds(mcLayers.getBounds(),{padding:[35,35],maxZoom:20})};
+    for(const [id,centered] of [['mc-reference-view',false],['mc-centered-view',true]])get(id).onclick=()=>{mcCentered=centered;for(const [bid,v] of [['mc-reference-view',false],['mc-centered-view',true]]){get(bid).classList.toggle('active',v===mcCentered);get(bid).setAttribute('aria-pressed',String(v===mcCentered))}lastMapFit='';renderAccuracy()};
+  }
+  function renderAccuracy(){
+    const host=get('mc-map');if(!host?.getClientRects().length||get('view-multi').hidden)return;
+    const token=++mapGeneration,configuration=get('mc-config').value,rows=(seriesData[configuration]||[]).filter(r=>r.ok),current=payload?.configurations.find(r=>r.configuration===configuration),ref=meta.receiver_geodetic;
+    if(!ref)return;
+    const mean=rows.length?[0,1,2].map(i=>rows.reduce((a,r)=>a+r.enu_m[i],0)/rows.length):[0,0,0];
+    const origin=mcCentered?mean:[0,0,0],distances=rows.map(r=>Math.hypot(r.enu_m[0]-origin[0],r.enu_m[1]-origin[1])).sort((a,b)=>a-b);
+    const radii=rows.length>=2?[[distances[Math.ceil(.5*rows.length)-1],'Empirical CEP50','#58dfba','3 5'],[2*Math.sqrt(distances.reduce((a,r)=>a+r*r,0)/rows.length),'2DRMS','#ffbf69',null],[distances[Math.ceil(.95*rows.length)-1],'Empirical R95','#af9aff','8 6']]:[];
+    get('mc-map-statistics').textContent=label(configuration)+' · '+(mcCentered?'Mean-centred':'Reference-centred')+' · '+rows.length+' successful series epochs'+(radii.length?' · '+radii.map(([r,n])=>n+' '+number(r,2)+' m').join(' · '):' · Calculate at least two successful epochs for accuracy circles.');
+    const plotted=rows.length?rows:current?.ok?[current]:[],theta=Array.from({length:181},(_,i)=>i*Math.PI/90);
+    queueChart('mc-accuracy-scatter',()=>plot('mc-accuracy-scatter',[{type:'scatter',mode:'markers',name:'Epoch positions',x:plotted.map(r=>r.enu_m[0]-origin[0]),y:plotted.map(r=>r.enu_m[1]-origin[1]),marker:{color:configColors[configuration],size:7}},...radii.map(([r,n,color,dash])=>({type:'scatter',mode:'lines',name:n+' '+number(r,2)+' m',x:theta.map(t=>r*Math.cos(t)),y:theta.map(t=>r*Math.sin(t)),line:{color,dash:dash?(n.includes('CEP')?'dot':'dash'):'solid',width:2}})),{type:'scatter',mode:'markers',name:'Approximate reference',x:[-origin[0]],y:[-origin[1]],marker:{symbol:'cross',color:'#fff',size:12}}],{xaxis:{title:'East [m]'},yaxis:{title:'North [m]',scaleanchor:'x',scaleratio:1},legend:{orientation:'h'},margin:{l:65,r:20,t:15,b:80}}));
+    if(!window.L){get('mc-map-note').textContent='GIS library unavailable; the numerical position and scatter are retained.';return}
+    if(!mcMap){mcMap=L.map(host,{preferCanvas:true,scrollWheelZoom:false}).setView([ref.lat_deg,ref.lon_deg],16);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'Tiles &copy; Esri — Esri, HERE, Garmin, USGS, OpenStreetMap contributors'}).on('tileerror',()=>get('mc-map-note').textContent='Basemap tiles unavailable; computed overlays remain visible.').addTo(mcMap);L.control.scale({imperial:false}).addTo(mcMap);mcLayers=L.featureGroup().addTo(mcMap);const legend=L.control({position:'bottomright'});legend.onAdd=()=>{const node=L.DomUtil.create('div','map-legend');node.innerHTML='<div>● Current / epoch solutions</div><div>✚ Approximate reference</div><div style="color:#58dfba">◯ Empirical CEP50</div><div style="color:#ffbf69">◯ 2DRMS</div><div style="color:#af9aff">◯ Empirical R95</div>';return node};legend.addTo(mcMap)}
+    mcLayers.clearLayers();const marker=(g,color,text,radius)=>L.circleMarker([g.lat_deg,g.lon_deg],{color,fillColor:color,fillOpacity:.85,radius,weight:2}).bindPopup(text).addTo(mcLayers);
+    marker(ref,'#ffffff','Approximate RINEX reference',7);
+    rows.forEach(r=>marker(r.geodetic,configColors[configuration],safe(label(configuration))+' · '+safe(r.epoch_gps),3).on('click',()=>{get('epoch').value=r.epoch_index;refresh()}));
+    for(const r of payload?.configurations||[])if(r.ok)marker(r.geodetic,configColors[r.configuration],safe(label(r.configuration))+' · current epoch',r.configuration===configuration?8:5);
+    const drawRings=g=>{if(token!==mapGeneration||!host.getClientRects().length)return;for(const [radius,n,color,dashArray] of radii)L.circle([g.lat_deg,g.lon_deg],{radius,color,dashArray,weight:3,fillOpacity:.035}).bindPopup(n+': '+number(radius,3)+' m').addTo(mcLayers);mcMap.invalidateSize();const fit=activeKey+':'+configuration+':'+mcCentered+':'+rows.length;if(fit!==lastMapFit){lastMapFit=fit;get('mc-map-home').click()}};
+    if(mcCentered&&rows.length){const xyz=[0,1,2].map(i=>rows.reduce((a,r)=>a+r.ecef_m[i],0)/rows.length);api('/api/spp/coordinates',{x:xyz[0],y:xyz[1],z:xyz[2]}).then(g=>{if(token!==mapGeneration)return;marker(g,'#ff79b4','Mean receiver position',7);drawRings(g)}).catch(()=>{if(token===mapGeneration)get('mc-map-note').textContent='Mean position conversion unavailable; reference and epoch markers remain visible.'})}else drawRings(ref);
+    requestAnimationFrame(()=>{if(host.getClientRects().length)mcMap?.invalidateSize()});
+  }
   function exportData(){const data={source:'Bundled RINEX OBS/NAV, 14 September 2026',reference:'Approximate RINEX header ECEF; not surveyed truth',context:context(),experiment:payload,series:seriesData};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='multi-constellation-experiment.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-  return {mount,show,invalidate};
+  return {mount,show,invalidate,contextChanged,selectPane};
 })();

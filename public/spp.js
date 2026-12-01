@@ -109,7 +109,7 @@ function modelNote() {
   CorrectionLab.note();
 }
 async function refresh() {
-  window.SPPMulti?.invalidate();
+  window.SPPMulti?.contextChanged();
   const token = ++revision;
   if(!analyzer) epochCases=[];  // preset comparisons belong to the current epoch and mode only
   CorrectionLab.invalidate();
@@ -911,7 +911,7 @@ function renderMap(good, st) {
       const el = L.DomUtil.create('div', 'map-legend');
       el.innerHTML = Object.entries(solutionColors).map(([k, v]) =>
         `<div><span class="dot" style="background:${v}"></span>${{cloud:'Epoch solutions',current:'Current epoch',mean:'Mean solution',reference:'Approximate reference'}[k]}</div>`
-        ).join('') + '<div style="color:#ffbf69">◯ 2DRMS circle</div><div style="color:#af9aff">◯ Empirical R95</div>';
+        ).join('') + '<div style="color:#58dfba">◯ Empirical CEP50</div><div style="color:#ffbf69">◯ 2DRMS circle</div><div style="color:#af9aff">◯ Empirical R95</div>';
       return el;
     };
     legend.addTo(map);

@@ -41,8 +41,7 @@ window.CorrectionLab = (() => {
     panel.id = 'correction-switches';
     panel.innerHTML = '<div class="switch-heading"><div><span class="section-label">GNSS error-model configuration</span><h2>Correction Models Applied to the SPP Observation Equation</h2><p>Enable or omit any supported correction model. Every change re-solves the receiver position using the same RINEX observations.</p></div><div class="buttons"><button id="corrections-all">Enable all</button><button id="corrections-none">Disable all</button></div></div><div class="correction-switch-grid">' + keys.map((key, i) => `<label class="correction-switch"><input type="checkbox" role="switch" id="toggle-${key}" data-correction="${key}"><span class="switch-track" aria-hidden="true"></span><span><strong>${titles[i]}</strong><small>${descriptions[i]}</small></span><b id="toggle-state-${key}"></b></label>`).join('') + '</div><p class="switch-note">Orbit propagation and clock time-tag conversion stay active. True orbit error, multipath and receiver noise cannot be independently corrected from these files.</p>';
     document.querySelector('.session-controls').after(panel);
-    const advanced=document.createElement('details');advanced.className='advanced-correction-controls';advanced.innerHTML='<summary>Detailed correction controls · each model can also be toggled from the sidebar</summary>';
-    advanced.append(panel.querySelector('.correction-switch-grid'),panel.querySelector('.switch-note'));panel.querySelector('.switch-heading').after(advanced);
+    panel.classList.add('persistent-corrections');
     keys.forEach((key, i) => $('toggle-' + key).onchange = e => setBits(e.target.checked ? bits() | (1 << i) : bits() & ~(1 << i)));
     $('corrections-all').onclick = () => setBits(63);
     $('corrections-none').onclick = () => setBits(0);
