@@ -12,11 +12,11 @@
   ];
   const aliases = {
     '/rinex_explorer.html': '/rinex', '/orbit_dashboard.html': '/orbits',
-    '/spp-analyzer': '/spp', '/signals.html': '/signals',
+    '/spp-analyzer': '/spp', '/spp.html': '/spp', '/signals.html': '/signals',
     '/front_end.html': '/front-end', '/acquisition.html': '/acquisition',
     '/tracking.html': '/tracking'
   };
-  const cleanPath = location.pathname.replace(/\/$/, '') || '/';
+  const cleanPath = location.pathname.replace(/\/index\.html$/, '').replace(/\/$/, '') || '/';
   const route = aliases[cleanPath] || cleanPath;
   const current = modules.find(item => item.path === route);
   if (!current) return;
@@ -45,15 +45,67 @@
     }
     nav.append(item);
   }
-  const header = document.querySelector('header');
-  if (header) header.insertAdjacentElement('afterend', nav);
-  else document.body.prepend(nav);
-  const brand = document.querySelector('header .brand strong');
-  if (brand && /Virtual GNSS (Lab|Laboratory)/i.test(brand.textContent)) {
-    brand.textContent = 'Virtual GNSS Lab';
-    const affiliation = brand.parentElement.querySelector('small');
-    if (affiliation) affiliation.textContent = 'GNSS Research Lab \u00b7 NCGSA \u00b7 IST';
+  // Use the same page landmark above every module's content container. Move the
+  // RINEX presentation button itself so its listeners and pressed state survive.
+  const originalHeader = document.querySelector('header');
+  if (originalHeader) {
+    const masthead = document.createElement('header');
+    masthead.className = 'lab-masthead';
+    masthead.innerHTML = `<div class="lab-masthead-inner">
+      <a class="lab-masthead-brand" href="/" aria-label="Virtual GNSS Lab home">
+        <svg class="lab-masthead-mark" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+          <circle cx="22" cy="22" r="10"/><ellipse cx="22" cy="22" rx="18" ry="8" transform="rotate(-35 22 22)"/>
+          <path d="M16 22h12m-6-6v12"/><circle cx="36" cy="11" r="2.5" fill="currentColor"/>
+        </svg>
+        <span class="lab-masthead-type"><strong>Virtual GNSS Lab</strong><small>GNSS Research Lab &middot; NCGSA &middot; IST</small></span>
+      </a>
+      <span class="lab-masthead-module"></span>
+      <div class="lab-masthead-actions"></div></div>`;
+    masthead.querySelector('.lab-masthead-module').textContent = current.label;
+    const actions = masthead.querySelector('.lab-masthead-actions');
+    const presentation = originalHeader.querySelector('#projector');
+    if (presentation) {
+      const sizeControl = document.getElementById('larger');
+      if (sizeControl) {
+        sizeControl.parentElement.classList.add('lab-reading-controls');
+        sizeControl.after(presentation);
+      } else {
+        actions.append(presentation);
+      }
+    }
+
+    nav.id = 'lab-dashboard-navigation';
+    const menu = document.createElement('button');
+    menu.className = 'lab-masthead-menu';
+    menu.type = 'button';
+    menu.textContent = 'Dashboards';
+    menu.setAttribute('aria-controls', nav.id);
+    function setOpen(open) {
+      menu.setAttribute('aria-expanded', String(open));
+      masthead.classList.toggle('lab-menu-open', open);
+    }
+    setOpen(false);
+    menu.onclick = () => setOpen(menu.getAttribute('aria-expanded') !== 'true');
+    masthead.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        setOpen(false);
+        menu.focus();
+      }
+    });
+    actions.append(menu);
+    masthead.append(nav);
+    let container = originalHeader;
+    while (container.parentElement !== document.body) container = container.parentElement;
+    container.before(masthead);
+    originalHeader.remove();
+    if (!document.getElementById('top')) masthead.id = 'top';
   }
+
+  // The shared masthead is the only dashboard-wide header/navigation. Older
+  // chapter templates carried their own duplicate primary navigation strip,
+  // which made headers differ by route and added unnecessary DOM/paint work.
+  document.querySelectorAll('nav.primary-nav').forEach(localNav => localNav.remove());
+  document.body.classList.add('lab-header-normalized');
 
   // RINEX, Orbit and SPP now share the same illustrated, scientific three-step
   // banner treatment as the receiver teaching chapters. Only presentation is
@@ -134,6 +186,4 @@
       rinexFooter.replaceWith(resources);
     } else rinexFooter.remove();
   }
-  const firstHeader = document.querySelector('header');
-  if (firstHeader && !document.getElementById('top')) firstHeader.id = 'top';
 })();

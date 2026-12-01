@@ -4,15 +4,15 @@ window.CorrectionLab = (() => {
   const titles = ['Satellite clock', 'Ionosphere', 'Troposphere', 'Relativity', 'Signal group delay', 'Earth rotation'];
   const descriptions = ['Broadcast clock polynomial in the range equation', 'Frequency-scaled broadcast Klobuchar delay', 'Saastamoinen zenith delay and Black–Eisner mapping', 'Periodic eccentric-orbit satellite clock term', 'Broadcast TGD/BGD where supported', 'Satellite coordinates rotated during signal travel'];
   const presets = [32, 33, 35, 39, 63];
-  let summaryToken = 0;
+  let summaryToken = 0, summaryKey = null;
   let chartValues = null;
 
   function focusCharts() {
     if (!chartValues) return;
     const hide = $('summary-focus').checked;
     for (const [id, values] of Object.entries(chartValues)) {
-      Plotly.restyle(id, {y:values.map(row=>row.map((v,i)=>hide&&i===0?null:v))});
-      Plotly.relayout(id, {'yaxis.autorange':true});
+      SPPCharts.restyle(id, {y:values.map(row=>row.map((v,i)=>hide&&i===0?null:v))});
+      SPPCharts.relayout(id, {'yaxis.autorange':true});
     }
   }
 
@@ -192,15 +192,20 @@ window.CorrectionLab = (() => {
       if(window.SPPStudio?.updateErrorDetail) SPPStudio.updateErrorDetail();
       SPPStudio.resize();
     } catch (e) {
-      if (token === summaryToken) $('summary-status').textContent = 'Summary unavailable: ' + e.message;
+      if (token === summaryToken) {summaryKey=null;$('summary-status').textContent = 'Summary unavailable: ' + e.message;}
     }
   }
 
   function update() {
+    if (!$('error-summary-page')?.getClientRects().length) return;
+    const key = JSON.stringify([revision, query(), bits()]);
+    if (summaryKey === key) return;
+    summaryKey = key;
     summary();
   }
 
   function invalidate() {
+    summaryKey=null;
     summaryToken++;
     chartValues = null;
     if ($('summary-status')) $('summary-status').textContent = 'Updating the correction experiment…';

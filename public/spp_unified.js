@@ -59,7 +59,7 @@ window.SPPStudio = (() => {
     if(el('error-topics'))el('error-topics').hidden=view!=='error';
     const headings={
       map:['GPS Receiver Position on the Map','Locate the current GPS solution, inspect the reference coordinate, and fit the available epoch positions.'],
-      multi:['Multi-Constellation GNSS Positioning','GPS, Galileo and BeiDou: follow the seven-chapter lecture and inspect the reference-clock-plus-ISB experiment.'],
+      multi:['Multi-Constellation GNSS Positioning','Use GPS, Galileo and BeiDou observations from one epoch to estimate receiver position, clock bias and the time offsets between systems.'],
       overview:['Observation model and current SPP solution','Begin with the measured observations and the receiver state. Review modeled corrections at a glance.'],
       math:['Linearized pseudorange positioning mathematics','Follow the textbook derivation using actual values from the selected observation epoch.'],
       accuracy:['Position accuracy, repeatability and uncertainty','Distinguish reference-relative errors from pseudorange residuals and geometry-dependent covariance.'],
@@ -73,6 +73,7 @@ window.SPPStudio = (() => {
     document.querySelectorAll('[data-view-button]').forEach(btn=>{const on=btn.dataset.viewButton===view;btn.classList.toggle('active',on);btn.setAttribute('aria-pressed',String(on))});
     if(view==='multi')window.SPPMulti?.show();
     if(view==='map' && typeof showMap==='function')showMap();
+    if(view==='error' && typeof CorrectionLab!=='undefined')CorrectionLab.update();
     resize(); setTimeout(resize,100);
   }
 

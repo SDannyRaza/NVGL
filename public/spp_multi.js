@@ -19,7 +19,7 @@ window.SPPMulti = (() => {
   const key=()=>JSON.stringify(context());
   const table=(heads,rows)=>`<div class="table-scroll" tabindex="0" role="region" aria-label="Numerical results; scroll horizontally for additional columns"><table><thead><tr>${heads.map(h=>`<th>${safe(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${safe(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   function mount(host){
-    host.innerHTML=`<div class="mc-intro"><span class="section-label">GPS · Galileo · BeiDou / Single-frequency code positioning</span><h2>Multi-Constellation GNSS Positioning</h2><p>From the GPS observation model to reference-clock and inter-system-bias estimation. Seven chapters follow the supplied lecture outline; the laboratory uses the same bundled RINEX observations.</p></div><div id="mc-loading" role="status"></div><nav id="mc-chapters" class="mc-chapters" aria-label="Multi-constellation chapters"></nav><section id="mc-lesson" class="mc-lesson" hidden></section>
+    host.innerHTML=`<section class="mc-intro"><div class="section-label">Measured RINEX data · shared receiver position · constellation-specific clock states</div><h2>Multi-Constellation Single Point Positioning</h2><p>Extend the same Single Constellation SPP workflow to GPS, Galileo and BeiDou. Follow the mathematics first, then solve the current RINEX epoch and inspect every numerical step from corrected pseudorange to ECEF, ENU, DOP and inter-system bias.</p><button type="button" class="mc-jump" id="mc-intro-worked" disabled>Open worked calculation</button></section><div class="mc-study-tools"><div class="mc-study-actions"><button type="button" id="mc-open-worked" disabled>Step-by-step calculation</button><button type="button" id="mc-open-lab" disabled>Compare configurations</button></div></div><div id="mc-loading" role="status" aria-live="polite"></div><details class="mc-chapter-directory" open><summary>Lecture chapters</summary><nav id="mc-chapters" class="mc-chapters spp-math-topics" aria-label="Multi-constellation chapters"></nav></details><section id="mc-lesson" class="mc-lesson" hidden></section>
       <section class="mc-concept" id="mc-concept" hidden><div class="mc-concept-toolbar"><label for="mc-model">Explore model structure <select id="mc-model"><option value="G">GPS</option><option value="GE">GPS + Galileo</option><option value="GEC" selected>GPS + Galileo + BeiDou</option></select></label><label for="mc-ns">Illustrative effective bias <output id="mc-ns-value">30 ns</output><input id="mc-ns" type="range" min="-100" max="100" value="30"></label></div><div id="mc-diagram"></div><p id="mc-bias-example"></p></section>
       <section id="mc-lab" class="mc-lab" hidden><div class="section-label">Real RINEX experiment / controlled comparisons</div><h3>Seven Configurations and the ISB Experiment</h3><p id="mc-context"></p><p class="mc-note">The shared epoch and elevation mask above apply here. The correction model and relative weights below are local to this experiment; the GPS SPP workspace retains its own settings.</p><div class="mc-lab-controls"><label>Correction model<select id="mc-case">${[...document.querySelectorAll('#case option')].filter(o=>Number(o.value)<5).map(o=>`<option value="${o.value}" ${o.value==='4'?'selected':''}>${safe(o.textContent)}</option>`).join('')}</select></label><label>Relative observation weights<select id="mc-weight"><option value="equal">Equal weights</option><option value="elevation">Elevation: sin²(El)</option></select></label><button id="mc-run" type="button">Solve seven configurations</button><button id="mc-export" type="button" disabled>Export experiment JSON</button></div><p id="mc-status" role="status" aria-live="polite">Choose an epoch and solve to obtain measured results.</p><div id="mc-results" hidden><div id="mc-config-table"></div><h3>Principal Comparison: Models A, B and C</h3><p>Matched GEC observations and correction settings isolate the common-clock constraint from the ISB model. Reference-relative ENU is not surveyed accuracy.</p><div id="mc-abc"></div><p id="mc-finding" class="mc-note"></p><div class="mc-selection"><label for="mc-config">Inspect a configuration<select id="mc-config">${configs.map(s=>`<option value="${s}" ${s==='GEC'?'selected':''}>${label(s)}</option>`).join('')}</select></label></div><div id="mc-state"></div><div class="mc-charts"><article><h4>Usable Satellite Directions</h4><div id="mc-sky" class="plot"></div></article><article><h4>Position DOP Across Configurations</h4><div id="mc-dop" class="plot"></div></article></div><details><summary>Actual observations and design matrix</summary><div id="mc-observations"></div><div id="mc-exclusions"></div><div id="mc-matrix"></div></details><details><summary>Iterative weighted least-squares updates</summary><div id="mc-iterations"></div></details></div>
       <section class="mc-series"><h3>Epoch-Series Analysis</h3><p>Calculate consecutive epochs for one configuration or all seven. Failed epochs remain gaps. Stop pauses after the current batch of at most 25 epochs.</p><div class="mc-lab-controls"><label>Configurations<select id="mc-series-config">${configs.map(s=>`<option value="${s}" ${s==='GEC'?'selected':''}>${label(s)}</option>`).join('')}<option value="all">All seven configurations</option></select></label><label>Epochs from current selection<input id="mc-epochs" type="number" min="2" max="${meta.epoch_count}" value="100" step="1"></label><button id="mc-series-run" type="button">Calculate series</button><button id="mc-stop" type="button" hidden>Stop calculation</button></div><p id="mc-series-status" role="status"></p><div id="mc-series-results" hidden><div id="mc-statistics"></div><label class="mc-metric-label">Graph topic<select id="mc-series-metric"><option value="dop">Position DOP</option><option value="redundancy">Observations and redundancy</option><option value="enu">ENU repeatability</option><option value="isb">Inter-system biases</option></select></label><div id="mc-series-plot" class="plot"></div><div id="mc-scatter" class="plot" hidden></div></div></section></section>`;
@@ -35,13 +35,22 @@ window.SPPMulti = (() => {
     get('mc-export').onclick=exportData;
   }
   function enhanceLayout(host){
-    const intro=host.querySelector('.mc-intro'),jump=document.createElement('button');
-    jump.type='button';jump.id='mc-open-lab';jump.disabled=true;jump.className='mc-jump';jump.textContent='Open real-data experiment';
-    jump.onclick=()=>{chapter=5;lesson=3;renderLesson();get('mc-lab').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};intro.append(jump);
+    function openExperiment(selectedPane) {
+      chapter = 5;
+      lesson = 3;
+      renderLesson();
+      selectPane(selectedPane);
+      const target = selectedPane === 'inspect' ? get('mc-pane-inspect') : get('mc-lab');
+      target.scrollIntoView({block:'start'});
+      if (selectedPane === 'inspect' && !payload && !busy) run();
+    }
+    get('mc-open-lab').onclick = () => openExperiment('compare');
+    get('mc-open-worked').onclick = () => openExperiment('inspect');
+    get('mc-intro-worked').onclick = () => openExperiment('inspect');
     const mobile=document.createElement('label');mobile.className='mc-mobile-chapters';mobile.innerHTML='Chapter <select id="mc-chapter-select" aria-label="Multi-constellation chapter"></select>';get('mc-chapters').before(mobile);
     get('mc-chapter-select').onchange=()=>{chapter=Number(get('mc-chapter-select').value);lesson=0;renderLesson()};
     const lab=get('mc-lab'),toolbar=document.createElement('div');toolbar.className='mc-result-tabs';toolbar.setAttribute('role','tablist');toolbar.setAttribute('aria-label','Experiment workflow');
-    toolbar.innerHTML=['compare','inspect','series'].map((id,i)=>`<button type="button" id="mc-tab-${id}" role="tab" data-mc-pane="${id}" aria-controls="mc-pane-${id}" aria-selected="${i===0}" tabindex="${i===0?0:-1}"><span>0${i+1}</span><strong>${['Compare configurations','Inspect a solution','Analyse a series'][i]}</strong><span class="mc-tab-short">${['Compare','Inspect','Series'][i]}</span></button>`).join('');
+    toolbar.innerHTML=['compare','inspect','series'].map((id,i)=>`<button type="button" id="mc-tab-${id}" role="tab" data-mc-pane="${id}" aria-controls="mc-pane-${id}" aria-selected="${i===0}" tabindex="${i===0?0:-1}"><span>0${i+1}</span><strong>${['Compare configurations','Step-by-step solution','Analyse a series'][i]}</strong><span class="mc-tab-short">${['Compare','Steps','Series'][i]}</span></button>`).join('');
     const panels={};for(const id of ['compare','inspect','series']){const panel=document.createElement('div');panel.id='mc-pane-'+id;panel.className='mc-result-pane';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','mc-tab-'+id);panel.tabIndex=0;panels[id]=panel;lab.append(panel)}
     const controls=get('mc-case').closest('.mc-lab-controls');controls.classList.add('mc-experiment-controls');
     const actions=document.createElement('div');actions.className='mc-primary-actions';actions.append(get('mc-run'),get('mc-export'),get('mc-stop'));controls.append(actions);get('mc-run').textContent='Solve current epoch';
@@ -49,7 +58,7 @@ window.SPPMulti = (() => {
     const scope=lab.querySelector(':scope > .mc-note'),help=document.createElement('details');help.className='mc-settings-help';help.innerHTML='<summary>Shared settings and model scope</summary>';scope.before(help);help.append(scope);
     panels.compare.append(get('mc-results'));
     const empty=document.createElement('div');empty.id='mc-compare-empty';empty.className='mc-empty';empty.innerHTML='<strong>Compare seven positioning configurations</strong><p>Solve the current epoch to compare availability, geometry and the common-clock versus ISB models.</p><button type="button" id="mc-start">Solve current epoch</button>';panels.compare.append(empty);get('mc-start').onclick=()=>get('mc-run').click();
-    const metrics=document.createElement('div');metrics.id='mc-compare-metrics';metrics.className='mc-summary-metrics';get('mc-config-table').before(metrics);
+    const metrics=document.createElement('div');metrics.id='mc-compare-metrics';metrics.className='metrics';get('mc-config-table').before(metrics);
     const tableHint=document.createElement('p');tableHint.className='mc-table-hint';tableHint.textContent='Swipe the table to see rank, DOP and residuals.';get('mc-config-table').after(tableHint);
     const models=document.createElement('div');models.id='mc-model-cards';models.className='mc-model-cards';get('mc-abc').before(models);
     const fullABC=document.createElement('details');fullABC.className='mc-disclosure';fullABC.innerHTML='<summary>Full Model A / B / C numerical comparison</summary>';get('mc-abc').before(fullABC);fullABC.append(get('mc-abc'));
@@ -67,7 +76,9 @@ window.SPPMulti = (() => {
     const availabilityNote=document.createElement('p');availabilityNote.className='mc-small-note';availabilityNote.textContent='Usable observations pass the current mask and model validation. A larger count alone does not establish a more accurate position.';get('mc-availability').after(availabilityNote);
     const numerical=document.createElement('details');numerical.className='mc-disclosure';numerical.innerHTML='<summary>Full numerical comparison and solution status</summary>';get('mc-config-table').before(numerical);numerical.append(get('mc-config-table'),tableHint);
     const isbs=document.createElement('article');isbs.innerHTML='<h4>Effective Inter-System Biases</h4><div id="mc-isb-summary"></div><p class="mc-small-note">Clock differences include receiver code-delay differences and remaining time-system offsets. They are not independently calibrated time-transfer measurements.</p>';chartGrid.append(isbs);
-    inspectContent.append(chartGrid,stateDetails);
+    const worked = document.createElement('section');
+    worked.id = 'mc-worked';
+    inspectContent.append(worked, chartGrid, stateDetails);
     for(const id of ['mc-observations','mc-iterations'])inspectContent.append(get(id).closest('details'));
     const series=lab.querySelector('.mc-series');panels.series.append(series);series.querySelector('.mc-lab-controls').classList.add('mc-series-controls');
     get('mc-series-config').value='all';
@@ -78,6 +89,7 @@ window.SPPMulti = (() => {
     const graphControls=document.createElement('div');graphControls.className='mc-graph-controls';get('mc-series-metric').closest('label').before(graphControls);graphControls.append(get('mc-series-metric').closest('label'),field);
     const seriesKey=document.createElement('p');seriesKey.className='mc-small-note';seriesKey.textContent='G = GPS; E = Galileo; C = BeiDou. Configuration colours stay consistent across the series graphs. Select one indicator for a clear comparison, or all indicators for a detailed view.';get('mc-series-plot').before(seriesKey);
     const repeatability=document.createElement('article');repeatability.className='mc-repeatability';repeatability.innerHTML='<h4>Position Repeatability Across Configurations</h4><label class="mc-metric-label">Summary indicator<select id="mc-repeatability-metric"><option value="sd">Spread about the mean (population standard deviation)</option><option value="rmse">RMSE relative to the approximate header coordinate</option></select></label><p id="mc-matched-epochs" class="mc-small-note"></p><div id="mc-repeatability" class="plot" role="img" aria-label="Matched-epoch position comparison across constellations"></div>';get('mc-scatter').after(repeatability);
+    host.querySelectorAll('.mc-charts article, .mc-repeatability').forEach(card => card.classList.add('figure-panel'));
     toolbar.querySelectorAll('button').forEach((button,i,buttons)=>{
       button.onclick=()=>selectPane(button.dataset.mcPane);
       button.onkeydown=event=>{let next;if(event.key==='ArrowRight')next=(i+1)%3;else if(event.key==='ArrowLeft')next=(i+2)%3;else if(event.key==='Home')next=0;else if(event.key==='End')next=2;else return;event.preventDefault();selectPane(buttons[next].dataset.mcPane);buttons[next].focus()};
@@ -87,25 +99,45 @@ window.SPPMulti = (() => {
   }
   function selectPane(value){
     pane=value;for(const id of ['compare','inspect','series']){const active=id===pane;get('mc-pane-'+id).hidden=!active;get('mc-tab-'+id).setAttribute('aria-selected',String(active));get('mc-tab-'+id).tabIndex=active?0:-1}
+    if (pane === 'inspect') renderWorkedSolution();
     charts.flush();window.SPPStudio?.resize();
   }
   async function show(){
-    if(!content){get('mc-loading').textContent='Loading the seven-chapter lecture…';try{const response=await fetch('/spp_multi_content.json');if(!response.ok)throw Error('Lecture could not be loaded');content=await response.json();get('mc-loading').textContent='';renderLesson()}catch(error){get('mc-loading').textContent=error.message;return}}
-    else renderLesson();
+    if (!content) {
+      const status = get('mc-loading');
+      status.textContent = 'Loading multi-constellation positioning mathematics…';
+      try {
+        const [lessons] = await Promise.all([
+          fetch(get('spp-multi-content').dataset.src).then(response => {
+            if (!response.ok) throw Error('The positioning lessons could not be loaded.');
+            return response.json();
+          }),
+          window.SPPMath.ready().catch(() => {})
+        ]);
+        content = lessons;
+        status.textContent = '';
+      } catch (error) {
+        status.textContent = error.message;
+        return;
+      }
+    }
+    renderLesson();
     invalidate();
   }
   function renderLesson(){
     get('mc-open-lab').disabled=false;
+    get('mc-open-worked').disabled=false;
+    get('mc-intro-worked').disabled=false;
     const c=content[chapter],l=c.lessons[lesson],offset=content.slice(0,chapter).reduce((n,s)=>n+s.lessons.length,0);
     if(!get('mc-chapters').children.length){
-      get('mc-chapters').innerHTML=content.map((s,i)=>`<button type="button" data-mc-chapter="${i}"><span>${String(i+1).padStart(2,'0')}</span>${safe(s.title)}</button>`).join('');
+      get('mc-chapters').innerHTML=content.map((s,i)=>`<button class="side-sub" type="button" data-mc-chapter="${i}"><span>${String(i+1).padStart(2,'0')}</span>${safe(s.title)}</button>`).join('');
       get('mc-chapters').querySelectorAll('button').forEach(b=>b.onclick=()=>{chapter=Number(b.dataset.mcChapter);lesson=0;renderLesson()});
       get('mc-chapter-select').innerHTML=content.map((s,i)=>`<option value="${i}">${i+1}. ${safe(s.title)}</option>`).join('');
     }
     get('mc-chapters').querySelectorAll('button').forEach(b=>{const active=Number(b.dataset.mcChapter)===chapter;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});
     get('mc-chapter-select').value=String(chapter);
     get('mc-lesson').hidden=false;
-    get('mc-lesson').innerHTML=`<div class="mc-lesson-top"><span class="section-label">Chapter ${chapter+1} of 7 · Topic ${offset+lesson+1} of 38</span><div class="mc-topic-actions"><button id="mc-prev" type="button" ${chapter===0&&lesson===0?'disabled':''}>Previous</button><select id="mc-topic" aria-label="Topic within this chapter">${c.lessons.map((s,i)=>`<option value="${i}" ${i===lesson?'selected':''}>${String(offset+i+1).padStart(2,'0')} · ${safe(s.title)}</option>`).join('')}</select><button id="mc-next" type="button" ${chapter===6&&lesson===c.lessons.length-1?'disabled':''}>Next</button></div></div><progress class="mc-reading-progress" max="38" value="${offset+lesson+1}" aria-label="Current topic in lecture"></progress><h3>${safe(l.title)}</h3><p class="mc-objective">${safe(c.objective)}</p><div class="mc-definition"><strong>Definition</strong><p>${safe(l.definition)}</p></div><div class="mc-equation">${l.formula}</div><p>${safe(l.explanation)}</p><details class="mc-source-disclosure"><summary>Textbook reference and equation convention</summary><p class="mc-source">Theoretical reference: ${safe(c.source)}. Equations are adapted to metre-valued clock parameters used in this laboratory.</p></details>`;
+    get('mc-lesson').innerHTML=`<div class="mc-lesson-top"><span class="section-label">Chapter ${chapter+1} of 7 · Topic ${offset+lesson+1} of 38</span><div class="mc-topic-actions"><button id="mc-prev" type="button" ${chapter===0&&lesson===0?'disabled':''}>Previous</button><select id="mc-topic" aria-label="Topic within this chapter">${c.lessons.map((s,i)=>`<option value="${i}" ${i===lesson?'selected':''}>${String(offset+i+1).padStart(2,'0')} · ${safe(s.title)}</option>`).join('')}</select><button id="mc-next" type="button" ${chapter===6&&lesson===c.lessons.length-1?'disabled':''}>Next</button></div></div><progress class="mc-reading-progress" max="38" value="${offset+lesson+1}" aria-label="Current topic in lecture"></progress><h3>${safe(l.title)}</h3><p class="mc-objective">${safe(c.objective)}</p><div class="mc-definition"><strong>Definition</strong><p>${safe(l.definition)}</p></div><div class="formula-board mc-lecture-equation"><h4>Mathematical model</h4><div class="equation">${window.SPPMath.render(l.formula_tex)}</div></div><p>${safe(l.explanation)}</p><details class="mc-source-disclosure"><summary>Textbook reference and equation convention</summary><p class="mc-source">Theoretical reference: ${safe(c.source)}. Equations are adapted to metre-valued clock parameters used in this laboratory.</p></details>`;
     get('mc-topic').onchange=()=>{lesson=Number(get('mc-topic').value);renderLesson();get('mc-topic').focus({preventScroll:true})};
     get('mc-prev').onclick=()=>{if(lesson)lesson--;else{chapter--;lesson=content[chapter].lessons.length-1}renderLesson();get(get('mc-prev').disabled?'mc-next':'mc-prev').focus({preventScroll:true})};
     get('mc-next').onclick=()=>{if(lesson<c.lessons.length-1)lesson++;else{chapter++;lesson=0}renderLesson();get(get('mc-next').disabled?'mc-prev':'mc-next').focus({preventScroll:true})};
@@ -135,7 +167,7 @@ window.SPPMulti = (() => {
   function renderExperiment(){
     get('mc-compare-empty').hidden=true;
     const combined=payload.configurations[6];
-    get('mc-compare-metrics').innerHTML=[['Configurations converged',payload.configurations.filter(r=>r.ok).length+' / 7'],['GEC usable observations',combined.count??'Unavailable'],['GEC position DOP',combined.ok?number(combined.dop.PDOP):'Unavailable'],['GEC estimated states',combined.unknown_count]].map(([name,value])=>`<article><span>${safe(name)}</span><strong>${safe(value)}</strong></article>`).join('');
+    get('mc-compare-metrics').innerHTML=[['Configurations converged',payload.configurations.filter(r=>r.ok).length+' / 7'],['GEC usable observations',combined.count??'Unavailable'],['GEC position DOP',combined.ok?number(combined.dop.PDOP):'Unavailable'],['GEC estimated states',combined.unknown_count]].map(([name,value])=>`<article class="metric"><span>${safe(name)}</span><strong>${safe(value)}</strong></article>`).join('');
     get('mc-config-table').innerHTML=table(['Configuration','Observed','Usable','Unknowns','Rank','Redundancy','PDOP','Residual RMS [m]','Status'],payload.configurations.map(r=>[label(r.configuration),r.observed_count,r.count,r.unknown_count,r.rank??'—',r.redundancy,r.ok?number(r.dop.PDOP):'—',r.ok?number(r.residual_rms_m):'—',r.ok?'Converged':r.error]));
     const models=[payload.configurations[0],payload.common_clock,payload.configurations[6]];
     get('mc-abc').innerHTML=table(['Model','Configuration','Unknowns','ISBs estimated','Residual RMS [m]','East [m]','North [m]','Up [m]'],models.map((r,i)=>['ABC'[i],label(r.configuration),r.unknown_count,i===2?'Yes':i===0?'Not required':'No',r.ok?number(r.residual_rms_m):r.error,...[0,1,2].map(j=>r.ok?number(r.enu_m[j]):'—')]));
@@ -154,8 +186,15 @@ window.SPPMulti = (() => {
     const failed=all.filter(r=>!r?.ok).map(r=>r?.configuration).filter(Boolean);
     get('mc-comparison-note').textContent=(metric==='dop'?'DOP describes satellite geometry: smaller values indicate less geometric amplification of measurement errors.':metric==='residual'?'Residual RMS measures fit to the accepted observations, not position accuracy. Each configuration may use different satellites; zero redundancy can give near-zero residuals.':'Redundancy equals usable observations minus estimated unknowns. A full-rank solution with zero redundancy has no extra observations to test its residual fit.')+(failed.length?' No solution for '+failed.map(label).join(', ')+': see the numerical comparison for reasons.':'');
   }
+  function renderWorkedSolution(){
+    if (pane !== 'inspect' || !payload) return;
+    const selected = payload.configurations.find(row => row.configuration === get('mc-config').value);
+    if (window.SPPMultiWorked?.render) window.SPPMultiWorked.render(get('mc-worked'),selected);
+    else get('mc-worked').innerHTML='<div class="mc-empty"><strong>Worked solution module unavailable</strong><p>The numerical comparison remains usable, but the step-by-step renderer did not load.</p></div>';
+  }
   function renderSelected(){
     if(!payload)return;get('mc-inspect-content').hidden=false;get('mc-inspect-empty').hidden=true;const r=payload.configurations.find(x=>x.configuration===get('mc-config').value);
+    renderWorkedSolution();
     get('mc-inspect-status').textContent=r.ok?`${label(r.configuration)} / ${r.count} usable observations / ${r.unknown_count} states / rank ${r.rank} / residual RMS ${number(r.residual_rms_m)} m`:`${label(r.configuration)}: ${r.error}`;
     get('mc-exclusions').innerHTML=table(['Excluded satellite','Validation reason'],(r.rejected||[]).map(s=>[s.sat,s.reason]));
     get('mc-isb-summary').innerHTML=r.ok?(Object.keys(r.isb).length?Object.entries(r.isb).map(([system,value])=>`<div class="mc-isb-value"><span>${safe(systems[system])} minus ${safe(systems[r.reference_system])}</span><strong>${number(value.metres,4)} <small>m</small></strong><span>${number(value.nanoseconds,3)} ns</span></div>`).join(''):'<p>This single-constellation solution estimates its own receiver clock and requires no inter-system bias.</p>'):'<p>No bias estimate is available for this configuration.</p>';

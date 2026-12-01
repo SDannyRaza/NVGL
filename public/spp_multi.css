@@ -57,3 +57,223 @@
 .mc-repeatability{margin:22px 0 16px;padding:16px;border:1px solid #304c63;border-radius:9px;background:#0d2032;min-width:0}.mc-repeatability .mc-metric-label{max-width:480px}
 @media(max-width:1000px){.mc-comparison-charts{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:450px){.mc-graph-controls{grid-template-columns:minmax(0,1fr);gap:0}.mc-graph-controls .mc-metric-label{margin:8px 0}.mc-repeatability{padding:10px}.mc-comparison-charts article{padding:10px}}
+
+/* Use the positioning workspace's navigation, lesson panels and mathematical boards. */
+#view-multi .mc-study-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+#view-multi .mc-study-actions button {
+  min-height: 42px;
+  padding: 8px 16px;
+  font: inherit;
+}
+#mc-open-worked {
+  color: #f0ffff;
+  background: #1b4052;
+  border-color: #69d9cc;
+}
+.mc-chapter-directory {
+  padding: 12px 16px;
+  margin: 0 0 16px;
+  border: 1px solid #345369;
+  border-radius: 12px;
+  background: #0f2335;
+}
+.mc-chapter-directory summary { cursor: pointer; font-weight: 600; }
+.mc-chapter-directory .mc-chapters { margin: 12px 0 0; }
+.mc-chapter-directory .side-sub {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-height: 42px;
+  font-size: 13px;
+}
+.unified-spp #view-multi .mc-lesson {
+  background: linear-gradient(145deg,#142e44,#0b1c2d);
+  border-color: #416a82;
+}
+.mc-lecture-equation .equation, .mc-worked-equation {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+#view-multi #mc-compare-metrics { margin: 14px 0; }
+#mc-worked { min-width: 0; }
+@media(max-width:760px) {
+  .mc-chapter-directory .mc-chapters { display: none; }
+  .mc-chapter-directory .mc-mobile-chapters { margin: 10px 0 0; }
+}
+
+/* ===== Multi-constellation visual alignment with the Single Constellation SPP workspace ===== */
+#view-multi{
+  --mc-panel:#0d2032;
+  --mc-panel-strong:#132d42;
+  --mc-line:#3e647b;
+  --mc-accent:#63e1ed;
+}
+#view-multi .mc-intro,
+#view-multi .mc-lesson,
+#view-multi .mc-concept,
+#view-multi .mc-lab,
+#view-multi .mc-chapter-directory{
+  border-color:var(--mc-line);
+  background:linear-gradient(145deg,#142e44,#0c1f33);
+  box-shadow:0 12px 32px rgba(0,0,0,.18);
+}
+#view-multi .mc-intro{
+  padding:24px;
+  border-radius:14px;
+  margin-bottom:18px;
+  align-items:center;
+}
+#view-multi .mc-intro h2{font-size:clamp(25px,2.3vw,34px);color:#fff;letter-spacing:-.025em}
+#view-multi .mc-intro p{font-size:16px;line-height:1.78;color:#cfe0eb}
+#view-multi .mc-jump,
+#view-multi #mc-open-worked{
+  border-color:#67d9df;
+  background:linear-gradient(135deg,#20536a,#173f55);
+  color:#f7feff;
+  font-weight:700;
+}
+#view-multi .mc-study-actions{padding:0 2px}
+#view-multi .mc-study-actions button{border-radius:9px}
+#view-multi .mc-chapter-directory{padding:14px 16px}
+#view-multi .mc-chapter-directory>summary{color:#dceef7;font-size:14px}
+#view-multi .mc-chapters button{
+  min-height:58px;
+  border:1px solid #365c73;
+  border-top:2px solid #466d83;
+  border-radius:10px;
+  background:linear-gradient(145deg,#112a3e,#0d2032);
+  color:#c5d9e5;
+}
+#view-multi .mc-chapters button.active{
+  background:linear-gradient(135deg,#214b60,#153b4c);
+  border-color:#6ed6df;
+  border-top-color:#64e6ef;
+  box-shadow:inset 0 2px #64e6ef;
+  color:#fff;
+}
+#view-multi .mc-lesson{padding:24px;border-radius:14px}
+#view-multi .mc-definition{
+  border-left-color:#63e1ed;
+  background:#102c40;
+  padding:15px 18px;
+}
+#view-multi .mc-definition strong{color:#79e5ef}
+#view-multi .mc-lecture-equation{
+  margin:18px 0;
+  background:linear-gradient(110deg,#244561,#17334d);
+  border-color:#6d8fb2;
+  border-left-color:#b4a5ff;
+}
+#view-multi .mc-lecture-equation .equation{color:#fff;font-size:clamp(20px,2vw,27px);padding-block:4px}
+#view-multi .mc-concept{border-radius:14px;padding:20px 22px}
+#view-multi .mc-lab{border-radius:14px;padding:24px}
+#view-multi .mc-result-tabs{border-radius:12px;padding:7px;background:#091a2a;border-color:#365b72}
+#view-multi .mc-result-tabs button[aria-selected=true]{background:linear-gradient(120deg,#24506a,#173a53);border-color:#6fcee1;box-shadow:inset 0 2px #60e7ff}
+#view-multi .mc-result-pane>.mc-selection{max-width:none;padding:14px 16px;border:1px solid #355a72;border-radius:10px;background:#0d2032}
+#view-multi .figure-panel,
+#view-multi .mc-model-card,
+#view-multi .mc-summary-metrics article,
+#view-multi .mc-repeatability{
+  border-color:#3b6077;
+  background:linear-gradient(145deg,#122b40,#0d2032);
+  box-shadow:0 10px 28px rgba(0,0,0,.14);
+}
+#view-multi .mc-disclosure,
+#view-multi .mc-result-pane details{
+  border-color:#385c72;
+  background:#0d2032;
+}
+
+/* Worked calculation mirrors the Single Constellation mathematical lesson cards. */
+#mc-worked{margin:20px 0 26px}
+.mc-worked-intro{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(220px,.34fr);
+  gap:22px;
+  align-items:center;
+  padding:22px 24px;
+  margin-bottom:18px;
+  border:1px solid #41677e;
+  border-radius:14px;
+  background:linear-gradient(145deg,#15364d,#0f263a);
+}
+#view-multi .mc-worked-intro h3{font-size:clamp(23px,2vw,30px);margin:5px 0 9px;color:#fff}
+#view-multi .mc-worked-intro p{font-size:15px;line-height:1.75;margin:0}
+.mc-worked-summary{padding:16px 18px;border:1px solid #477086;border-radius:11px;background:#0c2132;min-width:0}
+.mc-worked-summary span,.mc-worked-summary small{display:block;color:#9ebfd1;font-size:12px;line-height:1.55}
+.mc-worked-summary strong{display:block;color:#8ce8ec;font:700 19px/1.45 Manrope,Inter,sans-serif;margin:4px 0 5px;overflow-wrap:anywhere}
+.mc-worked-sequence{display:grid;gap:20px}
+#view-multi .mc-worked-step{
+  display:block!important;
+  margin:0;
+  padding:24px;
+  border:1px solid #41677e;
+  border-radius:14px;
+  background:linear-gradient(145deg,#142e44,#0c1f33);
+  box-shadow:0 12px 32px rgba(0,0,0,.18);
+}
+.mc-worked-step .lesson-heading{display:grid;grid-template-columns:52px minmax(0,1fr);gap:16px;align-items:start}
+.mc-worked-step .step-number{
+  display:grid;place-items:center;width:46px;height:46px;border:1px solid #5d879d;border-radius:12px;
+  color:#7ce4ee;background:#0b2132;font:700 15px/1 Consolas,monospace
+}
+#view-multi .mc-worked-step .lesson-heading h3{margin:2px 0 7px;font-size:22px;color:#fff}
+#view-multi .mc-worked-step .lesson-heading p{margin:0;font-size:15px;line-height:1.72;color:#c9dce8}
+#view-multi .mc-worked-step .formula-board{margin:18px 0;background:linear-gradient(110deg,#244561,#17334d);border-color:#6d8fb2;border-left-color:#b4a5ff}
+#view-multi .mc-worked-step .formula-board .equation{font-size:clamp(18px,1.8vw,25px);color:#fff;overflow:auto hidden;padding:5px 0}
+#view-multi .mc-worked-step .lesson-reading{padding-top:2px}
+#view-multi .mc-worked-step .lesson-reading h4{color:#68e6ff;font-size:16px;margin:16px 0 8px}
+#view-multi .mc-worked-step .lesson-reading>p{font-size:15px;line-height:1.75}
+#view-multi .mc-worked-step .substitution{
+  overflow:auto hidden;
+  margin:10px 0 14px;
+  padding:14px 16px;
+  border:1px solid #315670;
+  border-radius:9px;
+  background:#081827;
+  color:#fff;
+}
+#view-multi .mc-worked-step .substitution .katex-display{margin:0}
+#view-multi .mc-worked-table{margin-top:16px;border:1px solid #31546b;border-radius:10px;background:#091a29}
+#view-multi .mc-worked-table table{min-width:760px}
+#view-multi .mc-worked-table th{background:#162f44;color:#d9edf6}
+#view-multi .mc-worked-table td{font-family:Consolas,"Cascadia Mono",monospace;color:#d9e9f2}
+#view-multi .mc-worked-step .definition-strip{margin-top:14px}
+#view-multi .mc-worked-step .definition-strip article{background:#10283b;border-color:#365b70}
+#view-multi .mc-worked-step .definition-strip strong{font-size:18px;overflow-wrap:anywhere}
+
+/* Keep very wide equations and matrices contained on small screens. */
+#view-multi math{max-width:100%;overflow-x:auto;overflow-y:hidden}
+#view-multi .spp-tex-source{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:900px){
+  .mc-worked-intro{grid-template-columns:1fr}
+  .mc-worked-summary{max-width:460px}
+}
+@media(max-width:760px){
+  #view-multi .mc-intro,#view-multi .mc-lesson,#view-multi .mc-concept,#view-multi .mc-lab{padding:17px}
+  #view-multi .mc-worked-step{padding:17px}
+  .mc-worked-step .lesson-heading{grid-template-columns:42px minmax(0,1fr);gap:12px}
+  .mc-worked-step .step-number{width:38px;height:38px;border-radius:10px}
+  #view-multi .mc-worked-step .lesson-heading h3{font-size:20px}
+  #view-multi .mc-worked-table table{min-width:700px}
+}
+@media(max-width:450px){
+  #view-multi .mc-intro{display:block}
+  #view-multi .mc-intro .mc-jump{margin-top:14px;width:100%}
+  .mc-worked-intro{padding:17px}
+  #view-multi .mc-worked-step{padding:14px}
+  .mc-worked-step .lesson-heading{grid-template-columns:1fr}
+  .mc-worked-step .step-number{width:36px;height:36px}
+  #view-multi .mc-worked-step .formula-board{margin-inline:-3px}
+}
+
+/* Long worked calculations are painted only as they approach the viewport. */
+@supports (content-visibility:auto){
+  .mc-worked-step{content-visibility:auto;contain-intrinsic-size:auto 620px}
+}

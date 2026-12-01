@@ -58,6 +58,15 @@ def solve(engine, index=0, systems='GEC', case=4, mask=10., common=False, weight
             return rows, A, np.asarray(v), weights, delta, Q, work
         for k in range(15):
             rows,A,v,weights,delta,Q,work = evaluate(state)
+            if detail and k == 0:
+                # Keep the system actually solved at the initial position. The
+                # final design and post-fit residuals cannot reproduce this step.
+                terms = ('sat', 'ecef_m', 'range_m', 'clock_m', 'iono_m',
+                         'tropo_m', 'bias_m', 'corrected_m', 'el_deg')
+                first_linearization = dict(
+                    observations=[{key: row[key] for key in terms} for row in rows],
+                    H=A.tolist(), misclosures_m=v.tolist(), weights=weights.tolist(),
+                )
             history.append(dict(iteration=k+1, state=state.tolist(), delta=delta.tolist(),
                                 position_update_m=float(np.linalg.norm(delta[:3])), rank=work['rank']))
             state = state+delta
@@ -78,7 +87,9 @@ def solve(engine, index=0, systems='GEC', case=4, mask=10., common=False, weight
                       dop=dops(geometric_Q,state[:3]), rank=work['rank'], condition=work['condition'],
                       weighted_cofactor=Q.tolist(), iterations=history)
         if detail:
-            result.update(H=A.tolist(), misclosures_m=v.tolist(), weights=weights.tolist(),
+            result.update(first_linearization=first_linearization,
+                          reference_enu_rotation=enu_rotation(engine.reference).tolist(),
+                          H=A.tolist(), misclosures_m=v.tolist(), weights=weights.tolist(),
                           satellites=[dict(sat=r['sat'],system=r['system'],code=r['code'],az_deg=r['az_deg'],
                           el_deg=r['el_deg'],pseudorange_m=r['pseudorange_m'],residual_m=r['residual_m'],
                           ecef_m=r['ecef_m']) for r in rows])

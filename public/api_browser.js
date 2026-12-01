@@ -97,8 +97,14 @@
       catch(error){waiting.delete(id);resolve({status:503,data:{error:String(error.message||error)}});}
     });
   }
-  let warmup;
-  window.GNSS_BROWSER={warmupRinex(){
+  let warmup, sppWarmup;
+  window.GNSS_BROWSER={warmupSpp(){
+    if(!sppWarmup)sppWarmup=dispatchWorker({method:'GET',route:'/api/spp/meta',query:{},body:{}},true).then(result=>{
+      if(result.status!==200)sppWarmup=null;
+      return result;
+    });
+    return sppWarmup;
+  },warmupRinex(){
     if(!warmup)warmup=dispatchWorker({method:'GET',route:'/api/view',query:{file:'obs',section:'header'},body:{}},true).then(result=>{
       if(result.status!==200)warmup=null;
       return result;
@@ -126,6 +132,10 @@
       if(!pending) {
         const request={method,route:url.pathname,query:Object.fromEntries(url.searchParams),body:options.body?JSON.parse(options.body):{}};
         pending=(async()=>{
+          if(window.SPP_BOOTSTRAP){
+            const initial=await window.SPP_BOOTSTRAP.fetchInitial(nativeFetch,request);
+            if(initial)return initial;
+          }
           if(window.RINEX_PREVIEW){
             const preview=await window.RINEX_PREVIEW.fetchHeader(nativeFetch,request);
             if(preview)return {status:preview.status,data:await preview.json()};

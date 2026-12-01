@@ -8,25 +8,29 @@
         "title": "Multi-Constellation GNSS Positioning",
         "definition": "Multi-constellation positioning estimates one receiver position from code observations belonging to several satellite systems.",
         "explanation": "This laboratory studies GPS (G), Galileo (E) and BeiDou (C). Each configuration uses one code frequency per constellation and retains a common receiver position. Carrier-phase ambiguity estimation, PPP, RTK and Kalman filtering are outside this section.",
-        "formula": "G + E + C &rarr; one receiver position + reference clock + two relative clock biases"
+        "formula": "G + E + C &rarr; one receiver position + reference clock + two relative clock biases",
+        "formula_tex": "\\mathbf{x}_{GEC}=[X,Y,Z,b_G,B_E,B_C]^{\\mathsf T}"
       },
       {
         "title": "Presentation Roadmap",
         "definition": "The learning sequence moves from the familiar GPS model to integration, biases, estimation, assessment and real-data experiments.",
         "explanation": "Follow all seven chapters in order. Definitions and equations establish the model before you run the experimental configurations; conclusions must follow the computed evidence.",
-        "formula": "Fundamentals &rarr; Integration &rarr; ISB &rarr; Estimation &rarr; Assessment &rarr; Experiment &rarr; Discussion"
+        "formula": "Fundamentals &rarr; Integration &rarr; ISB &rarr; Estimation &rarr; Assessment &rarr; Experiment &rarr; Discussion",
+        "formula_tex": "\\begin{aligned}\\text{Observations}&\\longrightarrow\\text{clock model}\\\\&\\longrightarrow\\text{position estimate}\\\\&\\longrightarrow\\text{experimental assessment}\\end{aligned}"
       },
       {
         "title": "Single-Constellation Positioning",
         "definition": "A single-constellation code solution estimates three Earth-fixed coordinates and one effective receiver-clock parameter.",
         "explanation": "A pseudorange is a code-derived distance containing geometric range, clock offsets and propagation delays. The effective clock also absorbs receiver code-hardware delay; it is not an independently calibrated physical clock. All clock parameters below are expressed in metres.",
-        "formula": "P<sup>s</sup> = &rho;<sup>s</sup> + b<sub>G</sub> &minus; c&delta;t<sup>s</sup> + I<sup>s</sup> + T<sup>s</sup> + B<sup>s</sup> + &epsilon;<sup>s</sup><br>x = [X, Y, Z, b<sub>G</sub>]<sup>T</sup>"
+        "formula": "P<sup>s</sup> = &rho;<sup>s</sup> + b<sub>G</sub> &minus; c&delta;t<sup>s</sup> + I<sup>s</sup> + T<sup>s</sup> + B<sup>s</sup> + &epsilon;<sup>s</sup><br>x = [X, Y, Z, b<sub>G</sub>]<sup>T</sup>",
+        "formula_tex": "\\begin{aligned}P^s&=\\rho^s+b_G-c\\,\\delta t^s+I^s+T^s+B^s+\\varepsilon^s\\\\ \\mathbf x&=[X,Y,Z,b_G]^{\\mathsf T}\\end{aligned}"
       },
       {
         "title": "Limitations of Single-Constellation Positioning",
         "definition": "Availability is the ability to form a valid solution; redundancy is the number of independent observations beyond the unknown count.",
         "explanation": "Four GPS observations are a counting minimum, not a guarantee of full rank or a stable solution. An elevation mask, obstruction, poor geometry or an unusable NAV record can reduce the usable set. More observations can improve geometry but do not remove systematic measurement errors.",
-        "formula": "m &ge; 4, rank(H) = 4; redundancy &nu; = m &minus; 4"
+        "formula": "m &ge; 4, rank(H) = 4; redundancy &nu; = m &minus; 4",
+        "formula_tex": "m\\ge4,\\qquad\\operatorname{rank}(H)=4,\\qquad\\nu=m-4"
       }
     ]
   },
@@ -39,31 +43,36 @@
         "title": "Introduction to Multi-Constellation Positioning",
         "definition": "Integration combines observations from different systems within one consistently defined estimation problem.",
         "explanation": "Additional satellites may improve visibility and geometry. Three checks are essential: compatible Earth-fixed coordinates, correct time tags for orbit and clock evaluation, and consistent treatment of satellite and receiver code delays.",
-        "formula": "Spatial consistency + temporal consistency + measurement consistency"
+        "formula": "Spatial consistency + temporal consistency + measurement consistency",
+        "formula_tex": "\\mathbf r_G=\\mathbf r_E=\\mathbf r_C=\\mathbf r\\quad\\text{(one receiver position)}"
       },
       {
         "title": "GPS, Galileo and BeiDou",
         "definition": "A constellation is an independently operated satellite navigation system with its own signals, time reference and broadcast orbit conventions.",
         "explanation": "The bundled observations contain GPS C1C (L1, 1575.42 MHz), Galileo C1X (E1, 1575.42 MHz) and BeiDou C1I (B1I, 1561.098 MHz). C1I is the dataset's RINEX 3.02 designation. Inspect the experiment table for the actual selected signal of every satellite.",
-        "formula": "G: L1 / C1C &nbsp; E: E1 / C1X &nbsp; C: B1I / C1I"
+        "formula": "G: L1 / C1C &nbsp; E: E1 / C1X &nbsp; C: B1I / C1I",
+        "formula_tex": "\\begin{aligned}f_{\\mathrm{L1}}=f_{\\mathrm{E1}}&=1575.42\\ \\mathrm{MHz}\\\\f_{\\mathrm{B1I}}&=1561.098\\ \\mathrm{MHz}\\end{aligned}"
       },
       {
         "title": "GNSS Coordinate Reference Frames",
         "definition": "An Earth-fixed reference frame defines the origin, scale and orientation used to express satellite and receiver coordinates.",
         "explanation": "GPS uses WGS 84, Galileo uses GTRF and BeiDou uses CGCS2000. Odijk describes their small differences relative to code-SPP error levels. This lab treats the broadcast frames as compatible for metre-level SPP; it does not implement a precision frame transformation.",
-        "formula": "r = [X, Y, Z]<sup>T</sup> in a common Earth-fixed interpretation"
+        "formula": "r = [X, Y, Z]<sup>T</sup> in a common Earth-fixed interpretation",
+        "formula_tex": "\\mathbf r_{\\mathrm{ECEF}}=[X,Y,Z]^{\\mathsf T}"
       },
       {
         "title": "GNSS System Time References",
         "definition": "A system time offset is the difference between the coordinate times maintained by two constellations.",
         "explanation": "The OBS timestamps are GPS time. The existing propagator evaluates BeiDou NAV times in BDT by subtracting the nominal 14-second GPST-BDT difference for this dataset; GPST and GST share nominal timing while residual clock differences remain in the effective bias. Apply time-tag conversion before propagation; do not add a second 14-second pseudorange shift.",
-        "formula": "t<sub>BDT</sub> = t<sub>GPST</sub> &minus; 14 s &nbsp; (dataset convention)"
+        "formula": "t<sub>BDT</sub> = t<sub>GPST</sub> &minus; 14 s &nbsp; (dataset convention)",
+        "formula_tex": "t_{\\mathrm{BDT}}=t_{\\mathrm{GPST}}-14\\ \\mathrm{s}"
       },
       {
         "title": "GNSS Hardware Delays",
         "definition": "Hardware delay is the signal-dependent delay introduced by satellite or receiver electronics.",
         "explanation": "Broadcast group-delay parameters correct supported satellite code biases. Receiver delay differences do not necessarily vanish when two signals have the same carrier frequency. Residual receiver delays and uncorrected system-time offsets are represented together by the estimated inter-system bias.",
-        "formula": "P<sub>corr</sub> = P + c&delta;t<sub>sat</sub> &minus; I &minus; T &minus; B<sub>sat</sub>"
+        "formula": "P<sub>corr</sub> = P + c&delta;t<sub>sat</sub> &minus; I &minus; T &minus; B<sub>sat</sub>",
+        "formula_tex": "P_{\\mathrm{corr}}^s=P^s+c\\,\\delta t^s-I^s-T^s-B_{\\mathrm{sat}}^s"
       }
     ]
   },
@@ -76,25 +85,29 @@
         "title": "Inter-System Bias (ISB)",
         "definition": "An effective code ISB is the difference between the estimable receiver-clock parameters of two constellations.",
         "explanation": "The difference includes relative receiver hardware delays and any system-time offset not already corrected. Code SPP cannot independently identify these physical contributions from one effective ISB parameter.",
-        "formula": "B<sub>E</sub> = b<sub>E</sub> &minus; b<sub>G</sub>; B<sub>C</sub> = b<sub>C</sub> &minus; b<sub>G</sub>"
+        "formula": "B<sub>E</sub> = b<sub>E</sub> &minus; b<sub>G</sub>; B<sub>C</sub> = b<sub>C</sub> &minus; b<sub>G</sub>",
+        "formula_tex": "B_E=b_E-b_G,\\qquad B_C=b_C-b_G"
       },
       {
         "title": "Mathematical Representation of ISB",
         "definition": "The receiver-time and hardware-delay terms form an inseparable parameter combination in the code observation model.",
         "explanation": "Using Odijk's A-to-B time-offset convention, the time-domain ISB is the receiver hardware-delay difference minus the system-time offset. This dashboard multiplies that effective parameter by c, so B has units of metres. Changing the time-offset convention changes its written sign, not the observable model.",
-        "formula": "B<sub>B</sub> = c[(d<sub>r</sub><sup>B</sup> &minus; d<sub>r</sub><sup>A</sup>) &minus; t<sup>AB</sup>]"
+        "formula": "B<sub>B</sub> = c[(d<sub>r</sub><sup>B</sup> &minus; d<sub>r</sub><sup>A</sup>) &minus; t<sup>AB</sup>]",
+        "formula_tex": "B_B=c\\left[(d_r^B-d_r^A)-t^{AB}\\right]"
       },
       {
         "title": "Reference Constellation and Clock Parameterization",
         "definition": "A reference constellation supplies the common effective clock; each additional system supplies one clock difference.",
         "explanation": "GPS is the reference whenever included. Galileo is the reference for Galileo + BeiDou; a single-system run estimates that system's own clock. Galileo-GPS and BeiDou-GPS biases must not be confused with BeiDou-Galileo biases.",
-        "formula": "b<sub>E</sub> = b<sub>G</sub> + B<sub>E</sub>; b<sub>C</sub> = b<sub>G</sub> + B<sub>C</sub>"
+        "formula": "b<sub>E</sub> = b<sub>G</sub> + B<sub>E</sub>; b<sub>C</sub> = b<sub>G</sub> + B<sub>C</sub>",
+        "formula_tex": "b_E=b_G+B_E,\\qquad b_C=b_G+B_C"
       },
       {
         "title": "Inter-System Bias: Numerical Example",
         "definition": "A timing bias becomes a range bias when multiplied by the speed of light.",
         "explanation": "For an illustrative +30 ns effective offset, the corresponding range term is +8.9938 m. This is a teaching input, not a measured property of the receiver. Use the slider to see the unit conversion and distinguish metres from nanoseconds.",
-        "formula": "B = c&Delta;t; c = 299792458 m/s; 1 ns &rarr; 0.299792458 m"
+        "formula": "B = c&Delta;t; c = 299792458 m/s; 1 ns &rarr; 0.299792458 m",
+        "formula_tex": "\\begin{aligned}B&=c\\,\\Delta t\\\\&=(299\\,792\\,458\\ \\mathrm{m\\,s^{-1}})(30\\times10^{-9}\\ \\mathrm{s})\\\\&\\approx8.9938\\ \\mathrm m\\end{aligned}"
       }
     ]
   },
@@ -107,49 +120,57 @@
         "title": "Single-Constellation Observation Model",
         "definition": "The corrected GPS observation model contains geometric range and the effective GPS receiver clock.",
         "explanation": "Satellite clock, propagation and supported satellite code-delay terms are applied according to the selected correction model. Unmodeled effects remain in the observation noise and residuals.",
-        "formula": "P<sub>G,corr</sub><sup>s</sup> = &rho;<sub>G</sub><sup>s</sup> + b<sub>G</sub> + &epsilon;<sup>s</sup>; x = [X,Y,Z,b<sub>G</sub>]<sup>T</sup>"
+        "formula": "P<sub>G,corr</sub><sup>s</sup> = &rho;<sub>G</sub><sup>s</sup> + b<sub>G</sub> + &epsilon;<sup>s</sup>; x = [X,Y,Z,b<sub>G</sub>]<sup>T</sup>",
+        "formula_tex": "\\begin{aligned}P_{G,\\mathrm{corr}}^s&=\\rho_G^s+b_G+\\varepsilon^s\\\\\\mathbf x&=[X,Y,Z,b_G]^{\\mathsf T}\\end{aligned}"
       },
       {
         "title": "Dual-Constellation Observation Model",
         "definition": "GPS + Galileo uses one position, one GPS clock and one Galileo-GPS clock difference.",
         "explanation": "The additional state has a coefficient of one in Galileo rows and zero in GPS rows. It absorbs a constellation-wide effective code offset while retaining common position coordinates.",
-        "formula": "P<sub>E,corr</sub><sup>s</sup> = &rho;<sub>E</sub><sup>s</sup> + b<sub>G</sub> + B<sub>E</sub> + &epsilon;<sup>s</sup>; x = [X,Y,Z,b<sub>G</sub>,B<sub>E</sub>]<sup>T</sup>"
+        "formula": "P<sub>E,corr</sub><sup>s</sup> = &rho;<sub>E</sub><sup>s</sup> + b<sub>G</sub> + B<sub>E</sub> + &epsilon;<sup>s</sup>; x = [X,Y,Z,b<sub>G</sub>,B<sub>E</sub>]<sup>T</sup>",
+        "formula_tex": "\\begin{aligned}P_{E,\\mathrm{corr}}^s&=\\rho_E^s+b_G+B_E+\\varepsilon^s\\\\\\mathbf x&=[X,Y,Z,b_G,B_E]^{\\mathsf T}\\end{aligned}"
       },
       {
         "title": "Triple-Constellation Observation Model",
         "definition": "GPS + Galileo + BeiDou introduces two relative clock parameters, giving six unknowns.",
         "explanation": "A BeiDou row contains the GPS-reference clock and B_C; a Galileo row contains the GPS-reference clock and B_E. A GPS row contains neither ISB.",
-        "formula": "x = [X,Y,Z,b<sub>G</sub>,B<sub>E</sub>,B<sub>C</sub>]<sup>T</sup>"
+        "formula": "x = [X,Y,Z,b<sub>G</sub>,B<sub>E</sub>,B<sub>C</sub>]<sup>T</sup>",
+        "formula_tex": "\\mathbf x=[X,Y,Z,b_G,B_E,B_C]^{\\mathsf T}"
       },
       {
         "title": "Observability and Minimum Observations",
         "definition": "A parameter is observable when the observations provide independent information about it.",
         "explanation": "For k requested systems, the correct code model has 3+k unknowns. Every requested constellation must contribute usable observations and the complete design matrix must have full column rank. Meeting the satellite count alone is insufficient.",
-        "formula": "m &ge; 3+k; rank(H) = 3+k; &nu; = m &minus; (3+k)"
+        "formula": "m &ge; 3+k; rank(H) = 3+k; &nu; = m &minus; (3+k)",
+        "formula_tex": "n=3+k,\\qquad m\\ge n,\\qquad\\operatorname{rank}(H)=n"
       },
       {
         "title": "Linearization of Observation Equations",
         "definition": "Linearization approximates the nonlinear range model near the current receiver estimate.",
         "explanation": "For receiver-to-satellite unit vector u, the receiver-position derivatives of range are -u. Form observed-minus-computed misclosures and update the state repeatedly. The existing engine recomputes propagation and Earth-rotation terms under its documented derivative approximation.",
-        "formula": "&rho;<sup>s</sup> = ||r<sup>s</sup> &minus; r||; h<sup>s</sup> = [&minus;u<sub>x</sub>,&minus;u<sub>y</sub>,&minus;u<sub>z</sub>,1, indicators]"
+        "formula": "&rho;<sup>s</sup> = ||r<sup>s</sup> &minus; r||; h<sup>s</sup> = [&minus;u<sub>x</sub>,&minus;u<sub>y</sub>,&minus;u<sub>z</sub>,1, indicators]",
+        "formula_tex": "\\begin{aligned}\\rho^s&=\\lVert\\mathbf r^s-\\mathbf r\\rVert_2\\\\\\mathbf u^s&=\\frac{\\mathbf r^s-\\mathbf r}{\\rho^s}\\\\\\frac{\\partial\\rho^s}{\\partial\\mathbf r}&=-(\\mathbf u^s)^{\\mathsf T}\\end{aligned}"
       },
       {
         "title": "Multi-Constellation Design Matrix",
         "definition": "The design matrix contains a geometric derivative block and constellation-specific clock-indicator columns.",
         "explanation": "For GPS/Galileo/BeiDou the final two entries identify Galileo and BeiDou observations respectively. The experimental matrix is formed by transforming the existing independent-clock model into an equivalent reference-clock-plus-ISB model.",
-        "formula": "H<sub>G</sub>=[&minus;u<sub>x</sub>,&minus;u<sub>y</sub>,&minus;u<sub>z</sub>,1,0,0]<br>H<sub>E</sub>=[&minus;u<sub>x</sub>,&minus;u<sub>y</sub>,&minus;u<sub>z</sub>,1,1,0]<br>H<sub>C</sub>=[&minus;u<sub>x</sub>,&minus;u<sub>y</sub>,&minus;u<sub>z</sub>,1,0,1]"
+        "formula": "H<sub>G</sub>=[&minus;u<sub>x</sub>,&minus;u<sub>y</sub>,&minus;u<sub>z</sub>,1,0,0]<br>H<sub>E</sub>=[&minus;u<sub>x</sub>,&minus;u<sub>y</sub>,&minus;u<sub>z</sub>,1,1,0]<br>H<sub>C</sub>=[&minus;u<sub>x</sub>,&minus;u<sub>y</sub>,&minus;u<sub>z</sub>,1,0,1]",
+        "formula_tex": "\\begin{aligned}H_G^s&=[-u_x^s,-u_y^s,-u_z^s,1,0,0]\\\\H_E^s&=[-u_x^s,-u_y^s,-u_z^s,1,1,0]\\\\H_C^s&=[-u_x^s,-u_y^s,-u_z^s,1,0,1]\\end{aligned}"
       },
       {
         "title": "Weighted Least-Squares Estimation",
         "definition": "Weighted least squares gives observations relative influence according to an assumed stochastic model.",
         "explanation": "The solver uses an SVD on sqrt(W)H and sqrt(W)v rather than explicitly forming a normal-matrix inverse. Equal weights are the baseline. Optional weights sin^2(elevation) are an explicitly chosen teaching model, not calibrated receiver variances or a claim made by the source chapter.",
-        "formula": "&Delta;x = (H<sup>T</sup>WH)<sup>&minus;1</sup>H<sup>T</sup>Wv; x<sub>k+1</sub> = x<sub>k</sub> + &Delta;x"
+        "formula": "&Delta;x = (H<sup>T</sup>WH)<sup>&minus;1</sup>H<sup>T</sup>Wv; x<sub>k+1</sub> = x<sub>k</sub> + &Delta;x",
+        "formula_tex": "\\begin{aligned}\\Delta\\mathbf x&=(H^{\\mathsf T}WH)^{-1}H^{\\mathsf T}W\\mathbf v\\\\\\mathbf x_{j+1}&=\\mathbf x_j+\\Delta\\mathbf x\\end{aligned}"
       },
       {
         "title": "Worked Numerical Example",
         "definition": "A worked epoch exposes the input observations, actual matrix, iterative updates and estimated ISBs.",
         "explanation": "Run the experiment, select GPS + Galileo + BeiDou, and inspect the matrix and state table. Values are computed from the loaded RINEX files. Failed or rank-deficient configurations are reported rather than replaced by illustrative solutions.",
-        "formula": "b<sub>individual</sub> = T x<sub>reference+ISB</sub>; H<sub>reference+ISB</sub> = H<sub>individual</sub>T"
+        "formula": "b<sub>individual</sub> = T x<sub>reference+ISB</sub>; H<sub>reference+ISB</sub> = H<sub>individual</sub>T",
+        "formula_tex": "\\begin{aligned}\\mathbf x_{\\mathrm{individual}}&=T\\mathbf x_{\\mathrm{ref+ISB}}\\\\H_{\\mathrm{ref+ISB}}&=H_{\\mathrm{individual}}T\\end{aligned}"
       }
     ]
   },
@@ -162,25 +183,29 @@
         "title": "Satellite Availability and Geometry",
         "definition": "Observed satellites are recorded in OBS; usable satellites also pass signal, NAV, health and mask validation.",
         "explanation": "The same epoch and mask must be used when comparing configurations. A skyplot shows azimuth and elevation, not satellite range. Additional observations help only if their geometric information is independent and the corresponding model is valid.",
-        "formula": "m<sub>usable</sub> &le; m<sub>observed</sub>"
+        "formula": "m<sub>usable</sub> &le; m<sub>observed</sub>",
+        "formula_tex": "m_{\\mathrm{usable}}\\le m_{\\mathrm{observed}}"
       },
       {
         "title": "Multi-Constellation Dilution of Precision",
         "definition": "Position DOP is obtained from the position block of the extended geometric cofactor matrix.",
         "explanation": "The experiment reports unweighted geometric DOP even when the position solution uses relative elevation weights. The weighted cofactor is exported separately. Total clock-related DOP depends on clock parameterization; compare position DOP across configurations.",
-        "formula": "Q = (H<sup>T</sup>H)<sup>&minus;1</sup>; PDOP = &radic;(Q<sub>XX</sub>+Q<sub>YY</sub>+Q<sub>ZZ</sub>)<br>Q<sub>ENU</sub> = R Q<sub>XYZ</sub> R<sup>T</sup>; HDOP=&radic;(Q<sub>EE</sub>+Q<sub>NN</sub>); VDOP=&radic;Q<sub>UU</sub>"
+        "formula": "Q = (H<sup>T</sup>H)<sup>&minus;1</sup>; PDOP = &radic;(Q<sub>XX</sub>+Q<sub>YY</sub>+Q<sub>ZZ</sub>)<br>Q<sub>ENU</sub> = R Q<sub>XYZ</sub> R<sup>T</sup>; HDOP=&radic;(Q<sub>EE</sub>+Q<sub>NN</sub>); VDOP=&radic;Q<sub>UU</sub>",
+        "formula_tex": "\\begin{aligned}Q&=(H^{\\mathsf T}H)^{-1}\\\\ \\mathrm{PDOP}&=\\sqrt{Q_{XX}+Q_{YY}+Q_{ZZ}}\\\\ Q_{\\mathrm{ENU}}&=R\\,Q_{\\mathrm{XYZ}}R^{\\mathsf T}\\\\\\mathrm{HDOP}&=\\sqrt{Q_{EE}+Q_{NN}},\\quad \\mathrm{VDOP}=\\sqrt{Q_{UU}}\\end{aligned}"
       },
       {
         "title": "Observation Redundancy",
         "definition": "Degrees of freedom count observations beyond the number of estimated parameters in a full-rank model.",
         "explanation": "One added constellation introduces one additional effective clock parameter. A model with zero redundancy can be solvable but cannot independently estimate a residual variance from that epoch. The wrong four-state common-clock model has a larger nominal redundancy without becoming physically appropriate.",
-        "formula": "&nu; = m &minus; (3+k); &sigma;<sub>0</sub><sup>2</sup> = v<sup>T</sup>Wv / &nu; &nbsp; only for &nu;&gt;0"
+        "formula": "&nu; = m &minus; (3+k); &sigma;<sub>0</sub><sup>2</sup> = v<sup>T</sup>Wv / &nu; &nbsp; only for &nu;&gt;0",
+        "formula_tex": "\\nu=m-(3+k),\\qquad\\widehat{\\sigma}_0^2=\\frac{\\boldsymbol\\varepsilon_{\\mathrm{fit}}^{\\mathsf T} W\\boldsymbol\\varepsilon_{\\mathrm{fit}}}{\\nu}\\quad(\\nu>0)"
       },
       {
         "title": "Positioning Accuracy and Precision",
         "definition": "Precision measures spread about the sample mean; reference-relative error measures displacement from a stated coordinate.",
         "explanation": "The lab reference is APPROX POSITION XYZ, not a surveyed antenna coordinate. Standard deviations describe repeatability; RMSE relative to this reference is not verified absolute accuracy. Statistics use successful epochs only and report failures.",
-        "formula": "e<sub>ENU</sub> = R(r &minus; r<sub>ref</sub>); &mu; = &Sigma;e/N; &sigma; = &radic;[&Sigma;(e&minus;&mu;)<sup>2</sup>/N]; RMSE = &radic;(&Sigma;e<sup>2</sup>/N)"
+        "formula": "e<sub>ENU</sub> = R(r &minus; r<sub>ref</sub>); &mu; = &Sigma;e/N; &sigma; = &radic;[&Sigma;(e&minus;&mu;)<sup>2</sup>/N]; RMSE = &radic;(&Sigma;e<sup>2</sup>/N)",
+        "formula_tex": "\\begin{aligned}\\mathbf e_{\\mathrm{ENU}}&=R(\\mathbf r-\\mathbf r_{\\mathrm{ref}})\\\\ \\mu&=\\frac1N\\sum_{i=1}^N e_i\\\\\\sigma&=\\sqrt{\\frac1N\\sum_{i=1}^N(e_i-\\mu)^2}\\\\ \\mathrm{RMSE}&=\\sqrt{\\frac1N\\sum_{i=1}^N e_i^2}\\end{aligned}"
       }
     ]
   },
@@ -193,61 +218,71 @@
         "title": "Experimental Dataset",
         "definition": "The experiment uses the bundled stationary observation session dated 14 September 2026.",
         "explanation": "The outline identifies a ZED-F9P receiver. The OBS comments confirm u-blox input, but the receiver-type and antenna fields are blank, so that hardware identification is not independently verified by the RINEX header. Keep this provenance distinction when reporting findings.",
-        "formula": "OBS + NAV + approximate receiver ECEF &rarr; reproducible single-frequency experiments"
+        "formula": "OBS + NAV + approximate receiver ECEF &rarr; reproducible single-frequency experiments",
+        "formula_tex": "\\mathbf r_{\\mathrm{ref}}=[X_{\\mathrm{header}},Y_{\\mathrm{header}},Z_{\\mathrm{header}}]^{\\mathsf T}"
       },
       {
         "title": "Multi-GNSS RINEX Observations",
         "definition": "RINEX stores observations by epoch, satellite identifier and signal code.",
         "explanation": "Select GPS L1, Galileo E1 and BeiDou B1I code measurements. Unsupported, unhealthy, stale or missing broadcast records are rejected. Existing BeiDou GEO exclusions remain in force because that positioning propagator has not been validated for GEO use.",
-        "formula": "G / C1C &nbsp; E / C1X &nbsp; C / C1I (RINEX 3.02)"
+        "formula": "G / C1C &nbsp; E / C1X &nbsp; C / C1I (RINEX 3.02)",
+        "formula_tex": "\\begin{aligned}G&:\\ \\mathrm{C1C}\\;(\\mathrm{L1})\\\\ E&:\\ \\mathrm{C1X}\\;(\\mathrm{E1})\\\\ C&:\\ \\mathrm{C1I}\\;(\\mathrm{B1I})\\end{aligned}"
       },
       {
         "title": "Multi-Constellation Positioning Algorithm",
         "definition": "The processing chain converts validated code observations into a converged position and effective clock state.",
         "explanation": "Select signals and NAV records, evaluate transmit-time satellite positions and clock terms, apply the configured range corrections, assemble H and v, solve weighted least squares and repeat. Then check rank, convergence, final elevations and residuals.",
-        "formula": "Validate &rarr; Propagate &rarr; Correct &rarr; Linearize &rarr; Solve &rarr; Update &rarr; Assess"
+        "formula": "Validate &rarr; Propagate &rarr; Correct &rarr; Linearize &rarr; Solve &rarr; Update &rarr; Assess",
+        "formula_tex": "\\begin{aligned}\\mathbf v_j&=\\mathbf P-\\mathbf h(\\mathbf x_j)\\\\H_j\\Delta\\mathbf x_j&\\simeq\\mathbf v_j\\\\\\mathbf x_{j+1}&=\\mathbf x_j+\\Delta\\mathbf x_j\\end{aligned}"
       },
       {
         "title": "Experimental Configurations",
         "definition": "Seven configurations compare each individual constellation, each pair and the triple-system combination.",
         "explanation": "Use identical epochs, masks, correction selections and weighting conventions. GPS is the reference where available; Galileo is the reference for E+C. A requested constellation is never silently dropped when its usable observations are absent.",
-        "formula": "G / E / C: 4 states; GE / GC / EC: 5 states; GEC: 6 states"
+        "formula": "G / E / C: 4 states; GE / GC / EC: 5 states; GEC: 6 states",
+        "formula_tex": "\\begin{aligned}n_G=n_E=n_C&=4\\\\n_{GE}=n_{GC}=n_{EC}&=5\\\\n_{GEC}&=6\\end{aligned}"
       },
       {
         "title": "Satellite Availability and Skyplots",
         "definition": "Configuration-specific skyplots display the usable satellite directions entering each solution.",
         "explanation": "Read the satellite table together with exclusions. A larger raw OBS count is not the same as a larger validated positioning set. The selected configuration uses the established constellation colours of the laboratory.",
-        "formula": "Azimuth: clockwise from north; elevation: horizon 0 degrees, zenith 90 degrees"
+        "formula": "Azimuth: clockwise from north; elevation: horizon 0 degrees, zenith 90 degrees",
+        "formula_tex": "0^\\circ\\le\\mathrm{Az}<360^\\circ,\\qquad \\mathrm{El}\\ge\\mathrm{El}_{\\min},\\qquad z=90^\\circ-\\mathrm{El}"
       },
       {
         "title": "Satellite Geometry and DOP Analysis",
         "definition": "A DOP time series measures how the usable geometry changes over successive observation epochs.",
         "explanation": "Run a short series before processing the full session. Plot PDOP, HDOP and VDOP for the selected configuration or all seven; failed epochs remain gaps rather than being interpolated into apparently valid solutions.",
-        "formula": "Position DOP: unweighted extended-matrix geometry, dimensionless"
+        "formula": "Position DOP: unweighted extended-matrix geometry, dimensionless",
+        "formula_tex": "\\mathrm{PDOP}=\\sqrt{\\operatorname{tr}(Q_{\\mathrm{XYZ}})}"
       },
       {
         "title": "Observation Redundancy Analysis",
         "definition": "The redundancy series uses the actual usable observation count and the requested state dimension.",
         "explanation": "Compare m, the estimated rank and m-n together. The minimum count is not a replacement for a rank test. Different configurations can fail for missing systems, insufficient observations or ill-conditioned geometry.",
-        "formula": "&nu;<sub>i</sub> = m<sub>i</sub> &minus; n; n = 3+k"
+        "formula": "&nu;<sub>i</sub> = m<sub>i</sub> &minus; n; n = 3+k",
+        "formula_tex": "\\nu_i=m_i-n,\\qquad n=3+k"
       },
       {
         "title": "Positioning Precision Analysis",
         "definition": "Horizontal scatter and ENU time series reveal the repeatability of successful stationary solutions.",
         "explanation": "The plotted ENU values use the fixed approximate header reference. Report the population standard deviation about the successful-epoch mean and the sample count. Large mean offsets should not be called surveyed positioning errors.",
-        "formula": "&sigma;<sub>E</sub>, &sigma;<sub>N</sub>, &sigma;<sub>U</sub>: spread about the mean; reference-relative RMSE includes the mean offset"
+        "formula": "&sigma;<sub>E</sub>, &sigma;<sub>N</sub>, &sigma;<sub>U</sub>: spread about the mean; reference-relative RMSE includes the mean offset",
+        "formula_tex": "\\sigma_d=\\sqrt{\\frac1N\\sum_{i=1}^N(e_{i,d}-\\overline e_d)^2},\\qquad d\\in\\{E,N,U\\}"
       },
       {
         "title": "Inter-System Bias Analysis",
         "definition": "ISB time series track the estimated non-reference effective clocks relative to the chosen reference constellation.",
         "explanation": "For GEC, show Galileo-GPS and BeiDou-GPS in metres or nanoseconds. For EC, label BeiDou-Galileo explicitly. Bias changes can reflect several receiver, signal and residual-model effects; code data alone cannot assign them to pure system-time offsets.",
-        "formula": "B<sub>E</sub> = b<sub>E</sub> &minus; b<sub>G</sub>; &Delta;t<sub>E</sub> [ns] = 10<sup>9</sup>B<sub>E</sub>/c"
+        "formula": "B<sub>E</sub> = b<sub>E</sub> &minus; b<sub>G</sub>; &Delta;t<sub>E</sub> [ns] = 10<sup>9</sup>B<sub>E</sub>/c",
+        "formula_tex": "\\begin{aligned}B_s&=b_s-b_{\\mathrm{ref}}\\\\\\Delta t_s\\, [\\mathrm{ns}]&=10^9\\,\\frac{B_s\\, [\\mathrm m]}{c\\, [\\mathrm{m\\,s^{-1}}]}\\end{aligned}"
       },
       {
         "title": "Impact of Inter-System Bias Estimation",
         "definition": "The principal experiment compares a GPS baseline, an incorrectly constrained common-clock combination and the reference-clock-plus-ISB combination.",
         "explanation": "Models B and C use the same usable GEC observations and corrections. Their only intended model difference is whether the relative clocks are fixed to zero or estimated. Compare fit, position shifts, rank and redundancy; a lower residual alone does not establish absolute accuracy.",
-        "formula": "A: GPS, 4 states &nbsp; B: GEC, common clock, 4 states &nbsp; C: GEC, ISBs estimated, 6 states"
+        "formula": "A: GPS, 4 states &nbsp; B: GEC, common clock, 4 states &nbsp; C: GEC, ISBs estimated, 6 states",
+        "formula_tex": "\\begin{aligned}A:\\quad&\\mathbf x_G=[X,Y,Z,b_G]^{\\mathsf T}\\\\B:\\quad&\\mathbf x_{GEC}=[X,Y,Z,b_{\\mathrm{common}}]^{\\mathsf T}\\\\C:\\quad&\\mathbf x_{GEC}=[X,Y,Z,b_G,B_E,B_C]^{\\mathsf T}\\end{aligned}"
       }
     ]
   },
@@ -260,19 +295,22 @@
         "title": "Experimental Findings and Limitations",
         "definition": "An experimental finding is a statement supported by the processed configurations and successful epoch count.",
         "explanation": "Compare availability, position DOP, redundancy, ENU repeatability and estimated ISBs. The conclusions are limited by approximate reference coordinates, broadcast orbit quality, signal-dependent delays and the existing cross-constellation ionosphere approximation. Do not assume every added constellation improves every metric.",
-        "formula": "Evidence = configuration + epoch interval + mask + corrections + weights + successes/failures"
+        "formula": "Evidence = configuration + epoch interval + mask + corrections + weights + successes/failures",
+        "formula_tex": "N_{\\mathrm{attempted}}=N_{\\mathrm{solved}}+N_{\\mathrm{failed}}"
       },
       {
         "title": "Conclusions",
         "definition": "Additional constellations strengthen a positioning model only when their measurements and extra clock parameters are treated consistently.",
         "explanation": "The correct single-frequency model has one common position and one effective clock degree of freedom per constellation. Precision and geometry comparisons can be meaningful without a surveyed reference, but claims of absolute accuracy require an independent reference.",
-        "formula": "More satellites + correct model + adequate rank &rarr; a defensible combined solution"
+        "formula": "More satellites + correct model + adequate rank &rarr; a defensible combined solution",
+        "formula_tex": "\\dim(\\mathbf x)=3+\\underbrace{1}_{\\text{reference clock}}+\\underbrace{(k-1)}_{\\text{relative clock biases}}=3+k"
       },
       {
         "title": "References and Discussion",
         "definition": "The supplied scanned chapter is the theoretical source; the RINEX experiments are the laboratory contribution.",
         "explanation": "Dennis Odijk, Positioning Model, Chapter 21 in Springer Handbook of Global Navigation Satellite Systems, edited by Peter J. G. Teunissen and Oliver Montenbruck. Relevant supplied pages: 607-609, 615-618. Key equations: 21.10, 21.15, 21.50, 21.59-21.63, 21.65-21.68. Discussion: what can code observations identify about ISB, and what remains inseparable?",
-        "formula": "Sources: Sections 21.1.2, 21.2, 21.3.4, 21.3.5 and 21.3.6"
+        "formula": "Sources: Sections 21.1.2, 21.2, 21.3.4, 21.3.5 and 21.3.6",
+        "formula_tex": "B_B/c=(d_r^B-d_r^A)-t^{AB}\\qquad\\text{(Odijk, Eq. 21.10 convention)}"
       }
     ]
   }

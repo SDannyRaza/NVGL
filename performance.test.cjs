@@ -48,5 +48,5 @@ assert json.loads(d.handle_request('GET','/api/orbit/meta'))['data']==json.loads
 assert 'numpy' not in sys.modules
 assert 'spp' not in sys.modules
 print('Science cache matches original engines; no NumPy/SPP startup')`;
- const result=execFileSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-c',py],{cwd:__dirname,encoding:'utf8'});assert.ok(result.includes('matches original'));
+ const result=execFileSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-S','-c',py],{cwd:__dirname,encoding:'utf8'});assert.ok(result.includes('matches original'));
 });

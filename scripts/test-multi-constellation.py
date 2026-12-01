@@ -38,7 +38,9 @@ class Synthetic:
         for row in rows:
             d=state[:3]-row['xyz'];rho=np.linalg.norm(d);h=np.r_[d/rho,[int(s==row['system']) for s in systems]]
             residual=row['pseudorange_m']-rho-state[3+systems.index(row['system'])]
-            output.append(dict(**row,ecef_m=row['xyz'].tolist(),residual_m=float(residual)))
+            output.append(dict(**row, ecef_m=row['xyz'].tolist(), range_m=float(rho),
+                               clock_m=0., iono_m=0., tropo_m=0., bias_m=0.,
+                               corrected_m=row['pseudorange_m'], residual_m=float(residual)))
             H.append(h);v.append(residual)
         return output,H,v
 
@@ -94,3 +96,28 @@ lecture=json.loads((ROOT/'public/spp_multi_content.json').read_text())
 assert [len(s['lessons']) for s in lecture]==[4,5,4,8,4,10,3]
 assert all(s['source'] and all(l['definition'] and l['explanation'] and l['formula'] for l in s['lessons']) for s in lecture)
 print('PASS synthetic ISB recovery, common-clock misspecification, WLS, seven real RINEX configurations, independent-clock equivalence, 38 source-referenced topics.')
+
+for config, case, weighting in [('G', 0, 'equal'), ('EC', 4, 'elevation'), ('GEC', 4, 'equal')]:
+    result = solve(real, systems=config, case=case, weighting=weighting)
+    assert result['ok'], result.get('error')
+    first = result['first_linearization']
+    H, misclosures, weights = map(np.array, (first['H'], first['misclosures_m'], first['weights']))
+    state0 = np.array(result['iterations'][0]['state'])
+    for index, (observation, satellite) in enumerate(zip(first['observations'], result['satellites'])):
+        assert observation['sat'] == satellite['sat']
+        model_range = np.linalg.norm(state0[:3] - observation['ecef_m'])
+        corrected = satellite['pseudorange_m'] + observation['clock_m'] - observation['iono_m'] - observation['tropo_m'] - observation['bias_m']
+        np.testing.assert_allclose([model_range, corrected, corrected-model_range],
+                                   [observation['range_m'], observation['corrected_m'], misclosures[index]], rtol=0, atol=1e-6)
+        np.testing.assert_allclose(H[index,:3], (state0[:3]-observation['ecef_m'])/model_range)
+        assert H[index,3:].tolist() == [1.] + [float(s == satellite['system']) for s in config[1:]]
+        expected_weight = 1 if weighting == 'equal' else np.sin(np.radians(observation['el_deg']))**2
+        np.testing.assert_allclose(weights[index], expected_weight)
+    root_weight = np.sqrt(weights)
+    recovered = np.linalg.lstsq(H * root_weight[:,None], misclosures * root_weight, rcond=None)[0]
+    np.testing.assert_allclose(recovered, result['iterations'][0]['delta'], atol=1e-8)
+    np.testing.assert_allclose(state0 + recovered, result['iterations'][1]['state'], atol=1e-8, rtol=0)
+    enu = np.array(result['reference_enu_rotation']) @ (result['ecef_m'] - state0[:3])
+    np.testing.assert_allclose(enu, result['enu_m'], atol=1e-9)
+    assert 'first_linearization' not in solve(real, systems=config, case=case, detail=False)
+print('PASS worked examples reproduce corrected observations, first weighted update and final ENU from the recorded solve.')

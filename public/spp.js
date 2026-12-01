@@ -77,20 +77,12 @@ const layout = {
 };
 
 function plot(id, traces, extra = {}) {
-  if (!$(id)) return;
-  if (!window.Plotly) {
-    $(id).textContent = 'Plot library unavailable. Numerical tables remain available.';
-    return;
-  }
-  return Plotly.react(id, traces, {
-    ...layout,
-    ...extra
-  }, {
-    responsive: true,
-    displaylogo: false,
-    scrollZoom: true
+  if (!$(id)) return Promise.resolve();
+  return SPPCharts.draw($(id), traces, {...layout, ...extra}, {
+    responsive: true, displaylogo: false, scrollZoom: true
   });
 }
+
 async function api(path, params = {}) {
   const r = await fetch(path + '?' + new URLSearchParams(params));
   const j = await r.json();
@@ -161,7 +153,7 @@ async function refresh() {
 }
 
 function purgePlots(id) {
-  if (window.Plotly) $(id).querySelectorAll('.js-plotly-plot').forEach(el => Plotly.purge(el));
+  SPPCharts.purge($(id));
 }
 
 function renderSolution() {
@@ -378,9 +370,7 @@ function renderGeometry() {
     }
   });
   for (const id of ['geometry', 'skyplot']) {
-    const el = $(id);
-    if (el.removeAllListeners) el.removeAllListeners('plotly_click');
-    if (el.on) el.on('plotly_click', ev => {
+    SPPCharts.on(id, 'plotly_click', ev => {
       const sat = ev.points[0].customdata;
       if (sat) chooseSat(sat);
     });
@@ -877,9 +867,7 @@ function renderSeries() {
     line:{color:'#cde3f0',width:2},marker:{color:'#cde3f0',size:7},hovertemplate:'%{x}<br>Residual RMS %{y:.3f} m<extra></extra>'
   }],{showlegend:false,paper_bgcolor:'#102338',plot_bgcolor:'#0c1c2d',margin:{l:68,r:22,t:18,b:72},xaxis:{title:'Observation epoch [GPS]',gridcolor:grid},yaxis:{title:'Residual RMS [m]',gridcolor:grid,zerolinecolor:'#89a7bf'}});
   renderMap(good, st);
-  const el = $('scatter');
-  if (el.removeAllListeners) el.removeAllListeners('plotly_click');
-  if (el.on) el.on('plotly_click', ev => {
+  SPPCharts.on('scatter', 'plotly_click', ev => {
     const idx = ev.points[0].customdata;
     if (Number.isInteger(idx)) {
       $('epoch').value = idx;
@@ -1107,6 +1095,7 @@ async function init() {
     AccuracyStudio.init();
     CorrectionLab.init();
     await refresh();
+    window.SPP_BOOTSTRAP?.ready();
   } catch (e) {
     fail('Unable to load SPP: ' + e.message);
   }

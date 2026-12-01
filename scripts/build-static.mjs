@@ -29,6 +29,19 @@ console.log(`Built frontend-only VGL with ${routes.length} dashboard routes in d
 
 // Content versions keep cached scripts, styles and datasets aligned with a release.
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+// Publish a fast initial SPP example only when it matches this release's inputs.
+const sppBootstrap = JSON.parse(fs.readFileSync(path.join(publicDir, 'data/spp_bootstrap.json'), 'utf8'));
+if (sppBootstrap.schema !== 1 || sppBootstrap.cases?.length !== 5 ||
+    sppBootstrap.metadata?.epochs?.length !== sppBootstrap.metadata?.epoch_count) {
+  throw new Error('Invalid SPP bootstrap: run python scripts/generate-spp-bootstrap.py');
+}
+for (const [url, expected] of Object.entries(sppBootstrap.sources)) {
+  const source = fs.readFileSync(path.join(publicDir, url.slice(1)));
+  const bytes = url.endsWith('.gz') ? source : source.toString('utf8').replace(/\r\n/g, '\n');
+  if (crypto.createHash('sha256').update(bytes).digest('hex') !== expected) {
+    throw new Error('Stale SPP bootstrap: run python scripts/generate-spp-bootstrap.py');
+  }
+}
 const manifestFile = path.join(outDir, 'python-assets.json');
 const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
 const cacheInfo = JSON.parse(fs.readFileSync(path.join(publicDir, 'py/science-cache.json'), 'utf8'));
@@ -63,7 +76,7 @@ function versionHTML(dir) {
     if (entry.isDirectory()) versionHTML(file);
     // Preserve both landing-page entry points byte for byte, including URLs.
     else if (entry.name.endsWith('.html') && file !== path.join(outDir, 'index.html') && file !== path.join(outDir, 'landing.html')) {
-      const html = fs.readFileSync(file, 'utf8').replace(/((?:src|href)=["'])(\/[^"'?#]+\.(?:js|css))(["'])/g,
+      const html = fs.readFileSync(file, 'utf8').replace(/((?:src|href)=["'])(\/[^"'?#]+\.(?:js|css|json))(["'])/g,
         (match, start, url, end) => {
           const target = path.join(outDir, url.slice(1));
           return fs.existsSync(target) ? start + url + '?v=' + hash(target).slice(0, 16) + end : match;
