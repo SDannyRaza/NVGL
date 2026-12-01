@@ -16,6 +16,10 @@ _science = None
 _spp = None
 _rinex_files = None
 
+def cache_path(name):
+    """Stable pickle factory across Python versions and operating systems."""
+    return Path('/lab/data') / name
+
 async def initialize_rinex_async():
     global _rinex_files
     if _rinex_files is None:
@@ -120,7 +124,8 @@ def handle_request(method, route, query_text='{}', body_text='{}'):
             case = int(query.get('case', 0))
             mask = float(query.get('mask', 10))
             if route in ('/api/spp/multi-experiment', '/api/spp/multi-series'):
-                from spp.multi_constellation import experiment, series
+                from spp.multi_constellation import FULL_CORRECTION_CASE, experiment, series
+                case = FULL_CORRECTION_CASE
                 weighting = query.get('weighting', 'equal')
                 if route.endswith('multi-experiment'):
                     data = experiment(spp, int(query.get('epoch', 0)), case, mask, weighting)

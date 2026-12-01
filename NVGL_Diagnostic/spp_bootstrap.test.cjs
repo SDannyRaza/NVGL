@@ -1,0 +1,41 @@
+'use strict';
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const {spawnSync} = require('node:child_process');
+
+test('SPP startup data are small, complete and fresh for every bundled scientific source', () => {
+  const file = path.join(__dirname, 'public/data/spp_bootstrap.json');
+  const artifact = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(artifact.schema, 1);
+  assert.deepEqual(artifact.context, {epoch: 0, mode: 'gps', case: 0, mask: 10});
+  assert.ok(fs.statSync(file).size < 500000, 'Keep the initial scientific payload below 500 kB');
+  assert.ok(artifact.sources['/py/science-cache.pkl.gz']);
+  assert.ok(artifact.sources['/py/spp/epoch_solver.py']);
+  for (const [url, expected] of Object.entries(artifact.sources)) {
+    const buffer = fs.readFileSync(path.join(__dirname, 'public', url));
+    const bytes = url.endsWith('.gz') ? buffer : Buffer.from(buffer.toString('utf8').replace(/\r\n/g, '\n'));
+    assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), expected,
+      'Stale SPP bootstrap source: ' + url);
+  }
+  assert.equal(artifact.metadata.epochs.length, artifact.metadata.epoch_count);
+  assert.equal(artifact.cases.length, 5);
+  for (const result of artifact.cases) {
+    assert.equal(result.ok, true);
+    assert.equal(result.epoch_index, 0);
+    assert.deepEqual(result.systems, ['G']);
+    assert.ok(result.iterations.length > 0);
+    assert.ok(result.satellites.length >= 4);
+    assert.ok(result.error_analysis, 'Retain correction and uncertainty diagnostics');
+  }
+});
+
+test('SPP bootstrap equals complete live Python API results, including all five correction cases', () => {
+  const result = spawnSync('python', ['scripts/generate-spp-bootstrap.py', '--check'], {
+    cwd: __dirname, encoding: 'utf8', timeout: 120000,
+  });
+  assert.equal(result.status, 0, result.stdout + '\n' + result.stderr);
+  process.stdout.write(result.stdout);
+});

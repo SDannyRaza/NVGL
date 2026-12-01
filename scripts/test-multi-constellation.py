@@ -69,8 +69,13 @@ assert not rank_failure['ok'] and 'rank deficient' in rank_failure['error']
 dispatch.ROOT=ROOT/'public/py'
 _,orbit,_,real=dispatch._initialize('/api/spp/meta')
 for index in [0,100]:
-    e=experiment(real,index)
+    # Even an explicit omission-case request must be ignored by the public multi experiment.
+    e=experiment(real,index,case=0 if index==0 else 4)
     assert len(e['configurations'])==7
+    # Multi-constellation experiments are intentionally locked to the complete
+    # implemented correction model (preset 4 / all six correction bits ON).
+    assert all(r['case']==4 and all(r['corrections'].values()) for r in e['configurations'])
+    assert e['common_clock']['case']==4 and all(e['common_clock']['corrections'].values())
     for r in e['configurations']:
         assert r['unknown_count']==3+len(r['configuration'])
         if r['ok']:

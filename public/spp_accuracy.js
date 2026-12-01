@@ -143,19 +143,7 @@ window.AccuracyStudio = (() => {
   }
 
   function distribution(good, st) {
-    if (!st || good.length < 2) return null;
-    const origin = centered ? [st.axis[0].mean, st.axis[1].mean] : [0, 0];
-    const distances = good.map(r => Math.hypot(r.enu_error_m[0] - origin[0], r.enu_error_m[1] - origin[1])).sort((a, b) => a - b);
-    const drms = centered ? Math.hypot(st.axis[0].std, st.axis[1].std) : st.horizontal;
-    return {
-      origin,
-      distances,
-      drms,
-      two: 2 * drms,
-      cep: distances[Math.ceil(.50 * distances.length) - 1],
-      r95: distances[Math.ceil(.95 * distances.length) - 1],
-      coverage: 100 * distances.filter(d => d <= 2 * drms + 1e-10).length / distances.length
-    };
+    return SPPStatistics.distribution(good, centered, 'enu_error_m');
   }
 
   function chartLayout(extra = {}) {
@@ -210,7 +198,7 @@ window.AccuracyStudio = (() => {
     if (d)
       for (const [r, name, color, dash] of [
           [d.cep, 'Empirical CEP50', '#58dfba', 'dot'],
-          [d.two, '2DRMS', '#ffbf69', 'solid'],
+          [d.two, d.twoLabel, '#ffbf69', 'solid'],
           [d.r95, 'Empirical R95', '#af9aff', 'dash']
         ]) {
         const theta = Array.from({
@@ -275,11 +263,11 @@ window.AccuracyStudio = (() => {
         scaleratio: 1
       }
     }));
-    $('scatter-caption').textContent = d ? `${st.N.toLocaleString()} successful epochs · ${centered?'Mean-centred repeatability':'Offsets from the approximate reference'}. ${f(d.coverage,1)}% lie inside the 2DRMS circle. Equal axis scale preserves distances; blue to cyan indicates earlier to later epochs. Click an epoch to select it across the lab.` : 'Calculate the sequence to show dispersion circles and empirical coverage. One position cannot describe repeatability.';
+    $('scatter-caption').textContent = d ? `${st.N.toLocaleString()} converged epochs · ${centered?'Mean-centred repeatability':'Offsets from the approximate reference'}. ${f(d.coverage,1)}% lie inside the ${d.twoLabel} circle. Equal axis scale preserves distances; blue to cyan indicates earlier to later epochs. Click an epoch to select it across the lab.` : 'Calculate the sequence to show dispersion circles and empirical coverage. One position cannot describe repeatability.';
     $('accuracy-highlights').innerHTML = d ? [
       ['Horizontal RMSE', f(st.horizontal, 2) + ' m', 'Includes the mean offset'],
-      [centered ? '2DRMS · centred' : '2DRMS · reference', f(d.two, 2) + ' m', f(d.coverage, 1) + '% observed coverage'],
-      ['Empirical CEP50', f(d.cep, 2) + ' m', 'Radius containing 50% of observed horizontal offsets'],
+      [d.twoLabel, f(d.two, 2) + ' m', f(d.coverage, 1) + '% observed coverage'],
+      ['Empirical CEP50', f(d.cep, 2) + ' m', 'Median horizontal distance from the chosen centre'],
       ['Empirical R95', f(d.r95, 2) + ' m', centered ? 'Radius about the sample mean' : 'Radius about the reference'],
       ['Horizontal mean offset', f(Math.hypot(st.axis[0].mean, st.axis[1].mean), 2) + ' m', `${st.N.toLocaleString()} successful / ${st.N+st.failed} processed`]
     ].map(([a, b, c]) => `<article><span>${a}</span><strong>${b}</strong><small>${c}</small></article>`).join('') : '<p>Run the epoch sequence to populate RMSE, bias, repeatability and observed coverage.</p>';
@@ -371,7 +359,7 @@ window.AccuracyStudio = (() => {
         }
       }] : []
     }));
-    $('map-statistics').textContent = d ? `${centered?'Mean':'Reference'}-centred circles · CEP50 ${f(d.cep,2)} m · 2DRMS ${f(d.two,2)} m · R95 ${f(d.r95,2)} m · ${f(d.coverage,1)}% inside 2DRMS` : 'Map shows the selected epoch and approximate reference. Calculate epochs for accuracy overlays.';
+    $('map-statistics').textContent = d ? `${centered?'Mean':'Reference'}-centred circles · CEP50 ${f(d.cep,2)} m · ${d.twoLabel} ${f(d.two,2)} m · R95 ${f(d.r95,2)} m · ${f(d.coverage,1)}% observed coverage` : 'Map shows the selected epoch and approximate reference. Calculate epochs for accuracy overlays.';
   }
 
   function mapOverlay(good, st, meanPosition) {
@@ -385,7 +373,7 @@ window.AccuracyStudio = (() => {
     const at = [centre.lat_deg, centre.lon_deg];
     for (const [radius, color, dash, label] of [
         [d.cep, '#58dfba', '3 5', 'Empirical CEP50'],
-        [d.two, '#ffbf69', null, '2DRMS'],
+        [d.two, '#ffbf69', null, d.twoLabel],
         [d.r95, '#af9aff', '8 6', 'Empirical R95']
       ]) L.circle(at, {
       radius,
@@ -393,7 +381,7 @@ window.AccuracyStudio = (() => {
       weight: 3,
       dashArray: dash,
       fillOpacity: .035
-    }).bindPopup(`${label}: ${f(radius,3)} m<br>${centered?'Sample-mean':'Approximate-reference'} centre<br>${label==='2DRMS'?f(d.coverage,1)+'% observed coverage':(label==='Empirical CEP50'?'Nearest-rank 50th percentile':'Nearest-rank 95th percentile')}`).addTo(rings);
+    }).bindPopup(`${label}: ${f(radius,3)} m<br>${centered?'Sample-mean':'Approximate-reference'} centre<br>${label===d.twoLabel?f(d.coverage,1)+'% observed coverage':(label==='Empirical CEP50'?'Median horizontal distance':'Nearest-rank 95th percentile')}`).addTo(rings);
     if (meanPosition) L.polyline([
       [meta.receiver_geodetic.lat_deg, meta.receiver_geodetic.lon_deg],
       [meanPosition.lat_deg, meanPosition.lon_deg]

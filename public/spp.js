@@ -1042,6 +1042,9 @@ async function init() {
     $('case').innerHTML = meta.cases.map((s, i) => `<option value="${i}">Case ${i} · ${esc(s)}</option>`).join('');
     const q = new URLSearchParams(location.search);
     mode = 'gps';
+    // Start from the implemented broadcast correction model. Omitting satellite
+    // clocks is an explicit teaching experiment, not the positioning default.
+    $('case').value = '4';
     if (q.has('epoch')) $('epoch').value = Math.max(0, Math.min(meta.epoch_count - 1, Number(q.get('epoch')) || 0));
     if (q.has('case')) $('case').value = Math.max(0, Math.min(4, Number(q.get('case')) || 0));
     $('gps-mode').classList.add('active');

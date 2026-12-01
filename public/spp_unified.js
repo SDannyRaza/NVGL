@@ -55,6 +55,7 @@ window.SPPStudio = (() => {
 
   function showView(view){
     currentView=view;
+    if(typeof CorrectionLab!=='undefined' && CorrectionLab.setMultiLock) CorrectionLab.setMultiLock(view==='multi');
     if(el('math-topics'))el('math-topics').hidden=view!=='math';
     if(el('error-topics'))el('error-topics').hidden=view!=='error';
     if(el('spp-single-nav'))el('spp-single-nav').hidden=view==='multi';

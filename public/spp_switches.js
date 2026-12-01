@@ -6,6 +6,7 @@ window.CorrectionLab = (() => {
   const presets = [32, 33, 35, 39, 63];
   let summaryToken = 0, summaryKey = null;
   let chartValues = null;
+  let multiLocked = false;
 
   function focusCharts() {
     if (!chartValues) return;
@@ -42,6 +43,11 @@ window.CorrectionLab = (() => {
     panel.innerHTML = '<div class="switch-heading"><div><span class="section-label">GNSS error-model configuration</span><h2>Correction Models Applied to the SPP Observation Equation</h2><p>Enable or omit any supported correction model. Every change re-solves the receiver position using the same RINEX observations.</p></div><div class="buttons"><button id="corrections-all">Enable all</button><button id="corrections-none">Disable all</button></div></div><div class="correction-switch-grid">' + keys.map((key, i) => `<label class="correction-switch"><input type="checkbox" role="switch" id="toggle-${key}" data-correction="${key}"><span class="switch-track" aria-hidden="true"></span><span><strong>${titles[i]}</strong><small>${descriptions[i]}</small></span><b id="toggle-state-${key}"></b></label>`).join('') + '</div><p class="switch-note">Orbit propagation and clock time-tag conversion stay active. True orbit error, multipath and receiver noise cannot be independently corrected from these files.</p>';
     document.querySelector('.session-controls').after(panel);
     panel.classList.add('persistent-corrections');
+    const modelStatus = document.createElement('p');
+    modelStatus.id = 'spp-model-status';
+    modelStatus.className = 'spp-model-status';
+    modelStatus.setAttribute('role', 'status');
+    panel.append(modelStatus);
     keys.forEach((key, i) => $('toggle-' + key).onchange = e => setBits(e.target.checked ? bits() | (1 << i) : bits() & ~(1 << i)));
     $('corrections-all').onclick = () => setBits(63);
     $('corrections-none').onclick = () => setBits(0);
@@ -79,16 +85,38 @@ window.CorrectionLab = (() => {
   }
 
   function sync() {
-    const f = flags();
+    const f = multiLocked ? Object.fromEntries(keys.map(key => [key, true])) : flags();
+    const omitted = keys.filter(key => !f[key]);
+    const modelStatus = $('spp-model-status');
+    if (modelStatus) {
+      modelStatus.classList.toggle('is-experiment', !multiLocked && omitted.length > 0);
+      modelStatus.textContent = multiLocked
+        ? 'Multi-constellation SPP: all six implemented correction models are locked ON for every solution.'
+        : omitted.length
+          ? 'Correction-omission experiment. Disabled: ' + omitted.map(key => titles[keys.indexOf(key)]).join(', ') + '. ' +
+            (!f.clock
+              ? 'Uncorrected satellite clocks can produce kilometre-scale scatter. These diagnostic coordinates do not represent normal SPP performance. Select Enable all for the corrected comparison.'
+              : 'These results use an incomplete correction model. Select Enable all for a consistent corrected comparison.')
+          : 'Implemented broadcast corrections enabled. Compare constellations at the same epochs, elevation mask and correction settings.';
+    }
     keys.forEach(key => {
       const input = $('toggle-' + key);
       if (input) {
         input.checked = f[key];
+        input.disabled = multiLocked;
         $('toggle-state-' + key).textContent = f[key] ? 'ON' : 'OFF';
         input.closest('label').classList.toggle('enabled', f[key]);
+        input.closest('label').classList.toggle('locked', multiLocked);
       }
     });
+    if ($('corrections-all')) $('corrections-all').disabled = multiLocked;
+    if ($('corrections-none')) $('corrections-none').disabled = multiLocked;
     if(window.SPPStudio?.syncErrorSwitches) SPPStudio.syncErrorSwitches();
+  }
+
+  function setMultiLock(locked) {
+    multiLocked = Boolean(locked);
+    sync();
   }
 
   function note() {
@@ -215,6 +243,7 @@ window.CorrectionLab = (() => {
     flags,
     note,
     update,
-    invalidate
+    invalidate,
+    setMultiLock
   };
 })();

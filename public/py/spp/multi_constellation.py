@@ -8,6 +8,7 @@ from .least_squares import linear_step, enu_rotation, dops
 from .error_models import C
 
 CONFIGURATIONS = ('G', 'E', 'C', 'GE', 'GC', 'EC', 'GEC')
+FULL_CORRECTION_CASE = 4  # epoch_solver.PRESET_BITS[4] == 63: all six implemented corrections ON.
 
 
 def clock_transform(systems, common=False):
@@ -98,12 +99,16 @@ def solve(engine, index=0, systems='GEC', case=4, mask=10., common=False, weight
     return result
 
 
-def experiment(engine, index=0, case=4, mask=10., weighting='equal'):
+def experiment(engine, index=0, case=FULL_CORRECTION_CASE, mask=10., weighting='equal'):
+    # The teaching dashboard defines multi-constellation SPP as a fully corrected
+    # broadcast-code solution. Omission experiments belong to the single-system lab.
+    case = FULL_CORRECTION_CASE
     return dict(configurations=[solve(engine,index,s,case,mask,weighting=weighting) for s in CONFIGURATIONS],
                 common_clock=solve(engine,index,'GEC',case,mask,common=True,weighting=weighting))
 
 
-def series(engine, start=0, stop=10, systems='GEC', case=4, mask=10., weighting='equal', common=False):
+def series(engine, start=0, stop=10, systems='GEC', case=FULL_CORRECTION_CASE, mask=10., weighting='equal', common=False):
+    case = FULL_CORRECTION_CASE
     if start < 0 or stop <= start or stop-start > 25 or stop > len(engine.obs.epochs):
         raise ValueError('Request 1 to 25 consecutive epochs within the dataset')
     return dict(results=[solve(engine,i,systems,case,mask,common,weighting,False) for i in range(start,stop)])

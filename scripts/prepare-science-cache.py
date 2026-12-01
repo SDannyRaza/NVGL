@@ -14,11 +14,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "public/py"))
 from gnss_orbit import OrbitEngine
 from signal_engine import SignalEngine
+from science_dispatcher import cache_path
 
 class PortablePickler(pickle.Pickler):
     def reducer_override(self, obj):
         if isinstance(obj, PurePath):
-            return (Path, ("/lab/data/" + obj.name,))
+            return (cache_path, (obj.name,))
         return NotImplemented
 
 def main():

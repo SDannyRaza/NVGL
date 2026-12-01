@@ -575,6 +575,8 @@ p,aside {
 .unified-spp #compare-epoch-status{color:#c3e5ee}
 
 /* GPS SPP: one learning sequence and consistently sized scientific views. */
+.spp-model-status{padding:12px 16px;margin:14px 0 0;border:1px solid #345369;border-left:3px solid #69d9cc;border-radius:8px;background:#102439;color:#c8dce9;font-size:14px;line-height:1.65}
+.spp-model-status.is-experiment{border-left-color:#ffbb69;background:#2a2830;color:#ffe0b4}
 .unified-spp .spp-workspace{display:block}.unified-spp .spp-sidebar{position:relative;top:auto;max-height:none;overflow:visible;margin-bottom:16px;padding:10px;border-radius:12px;box-shadow:none}
 .spp-topic-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.spp-topic-nav button{display:flex;align-items:center;gap:8px;text-align:left;width:100%;min-width:0;min-height:54px;padding:9px 10px;border:1px solid #29475e;border-radius:8px;background:#102439;color:#bcd0df;font-size:13px;line-height:1.4}
 .spp-topic-nav button>span{flex:none;color:#8bc7d7;font:12px Consolas}.spp-topic-nav button.active{background:#1b4052;border-color:#69d9cc;color:#f0ffff}.spp-topic-nav button.active>span{color:#91f1de}
@@ -598,3 +600,6 @@ p,aside {
 /* Shared mode navigation and persistent correction controls. */
 .spp-mode-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}.spp-mode-nav button{min-height:46px;font-weight:700;background:#102439;border:1px solid #36596e;color:#bcd0df}.spp-mode-nav button.active{background:#1b4052;border-color:#69d9cc;color:#f0ffff}.unified-spp .spp-topic-nav[hidden]{display:none!important}.unified-spp #correction-switches.persistent-corrections{padding:12px 16px;margin:10px 0!important}.persistent-corrections .switch-heading h2{font-size:18px!important}.persistent-corrections .switch-heading p,.persistent-corrections .switch-note{font-size:12px!important;margin:4px 0}.persistent-corrections .correction-switch-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-top:8px}.persistent-corrections .correction-switch{padding:8px!important;gap:6px;min-height:48px}.persistent-corrections .correction-switch strong{font-size:12px!important}.persistent-corrections .correction-switch small{display:none}.persistent-corrections .correction-switch b{font-size:10px}.persistent-corrections .switch-track{flex-basis:34px;height:20px}.persistent-corrections .switch-track:after{width:14px;height:14px}.persistent-corrections .correction-switch input:checked+.switch-track:after{transform:translateX(14px)}
 @media(max-width:1250px){.persistent-corrections .correction-switch-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:680px){.persistent-corrections .correction-switch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.spp-mode-nav button{font-size:13px}}
+.correction-switch.locked{opacity:.92;cursor:not-allowed}
+.correction-switch.locked input{cursor:not-allowed}
+#correction-switches button:disabled{opacity:.55;cursor:not-allowed}
