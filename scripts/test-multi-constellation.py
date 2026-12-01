@@ -69,26 +69,30 @@ assert not rank_failure['ok'] and 'rank deficient' in rank_failure['error']
 dispatch.ROOT=ROOT/'public/py'
 _,orbit,_,real=dispatch._initialize('/api/spp/meta')
 for index in [0,100]:
-    # Even an explicit omission-case request must be ignored by the public multi experiment.
-    e=experiment(real,index,case=0 if index==0 else 4)
+    requested_case=0 if index==0 else 4
+    e=experiment(real,index,case=requested_case)
     assert len(e['configurations'])==7
-    # Multi-constellation experiments are intentionally locked to the complete
-    # implemented correction model (preset 4 / all six correction bits ON).
-    assert all(r['case']==4 and all(r['corrections'].values()) for r in e['configurations'])
-    assert e['common_clock']['case']==4 and all(e['common_clock']['corrections'].values())
+    # Multi-constellation must honor the same user-selectable correction state
+    # as single-constellation SPP; comparisons are fair only when the same case
+    # is applied to every configuration.
+    assert all(r['case']==requested_case for r in e['configurations'])
+    assert e['common_clock']['case']==requested_case
+    expected_all_on=requested_case==4
+    assert all(all(r['corrections'].values())==expected_all_on for r in e['configurations'])
+    assert all(e['common_clock']['corrections'].values())==expected_all_on
     for r in e['configurations']:
         assert r['unknown_count']==3+len(r['configuration'])
         if r['ok']:
             assert all(s['system'] in r['configuration'] for s in r['satellites'])
             assert r['rank']==r['unknown_count'] and r['redundancy']==r['count']-r['unknown_count']
             assert np.all(np.isfinite(r['state']))
-    g=e['configurations'][0];baseline=real.solve(index,'gps',4,10.)
+    g=e['configurations'][0];baseline=real.solve(index,'gps',requested_case,10.)
     assert g['ok']==baseline['ok']
     if g['ok']: assert np.allclose(g['ecef_m'],baseline['ecef_m'],atol=1e-5,rtol=0)
     # Equivalent independent clock model for the same G/E/C observations.
     subset=SPPEngine(orbit)
     subset.candidates=lambda i,m,mask:([r for r in real.candidates(i,'multi',mask)[0] if r['system'] in 'GEC'],[])
-    independent=subset.solve(index,'multi',4,10.)
+    independent=subset.solve(index,'multi',requested_case,10.)
     combined=e['configurations'][-1]
     assert combined['ok']==independent['ok']
     if combined['ok']:

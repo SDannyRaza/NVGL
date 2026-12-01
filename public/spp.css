@@ -603,3 +603,25 @@ p,aside {
 .correction-switch.locked{opacity:.92;cursor:not-allowed}
 .correction-switch.locked input{cursor:not-allowed}
 #correction-switches button:disabled{opacity:.55;cursor:not-allowed}
+
+/* Persistent SPP correction controls: remain available while scrolling without locking any switch. */
+.unified-spp #correction-switches.persistent-corrections{
+  position:sticky;top:8px;z-index:80;
+  box-shadow:0 14px 34px rgba(0,0,0,.28);
+  backdrop-filter:blur(14px);
+  background:linear-gradient(135deg,rgba(16,42,59,.97),rgba(13,32,48,.97));
+}
+.unified-spp #correction-switches.persistent-corrections .switch-heading{align-items:center}
+.unified-spp #correction-switches.persistent-corrections .switch-heading>div:first-child{min-width:0}
+.unified-spp #correction-switches.persistent-corrections .switch-heading p{max-width:92ch}
+@media(max-width:1250px){
+  .unified-spp #correction-switches.persistent-corrections{overflow-x:auto;overflow-y:hidden}
+  .unified-spp #correction-switches.persistent-corrections .correction-switch-grid{grid-template-columns:repeat(6,minmax(132px,1fr));min-width:850px}
+  .unified-spp #correction-switches.persistent-corrections .switch-heading{min-width:850px}
+  .unified-spp #correction-switches.persistent-corrections .switch-note,.unified-spp #correction-switches.persistent-corrections #spp-model-status{min-width:850px}
+}
+@media(max-width:680px){
+  .unified-spp #correction-switches.persistent-corrections{top:4px;padding:9px 10px!important}
+  .unified-spp #correction-switches.persistent-corrections .switch-heading h2{font-size:15px!important}
+  .unified-spp #correction-switches.persistent-corrections .switch-heading p,.unified-spp #correction-switches.persistent-corrections .switch-note{display:none}
+}
