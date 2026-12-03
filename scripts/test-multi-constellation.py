@@ -101,7 +101,7 @@ for index in [0,100]:
         assert abs(combined['dop']['PDOP']-independent['dop']['PDOP'])<1e-6
     assert e['common_clock']['count']==combined['count']
 
-lecture=json.loads((ROOT/'public/spp_multi_content.json').read_text())
+lecture=json.loads((ROOT/'public/spp_multi_content.json').read_text(encoding='utf-8'))
 assert [len(s['lessons']) for s in lecture]==[4,5,4,8,4,10,3]
 assert all(s['source'] and all(l['definition'] and l['explanation'] and l['formula'] for l in s['lessons']) for s in lecture)
 print('PASS synthetic ISB recovery, common-clock misspecification, WLS, seven real RINEX configurations, independent-clock equivalence, 38 source-referenced topics.')
