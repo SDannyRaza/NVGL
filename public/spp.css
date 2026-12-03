@@ -604,24 +604,22 @@ p,aside {
 .correction-switch.locked input{cursor:not-allowed}
 #correction-switches button:disabled{opacity:.55;cursor:not-allowed}
 
-/* Persistent SPP correction controls: remain available while scrolling without locking any switch. */
-.unified-spp #correction-switches.persistent-corrections{
-  position:sticky;top:8px;z-index:80;
-  box-shadow:0 14px 34px rgba(0,0,0,.28);
-  backdrop-filter:blur(14px);
-  background:linear-gradient(135deg,rgba(16,42,59,.97),rgba(13,32,48,.97));
-}
-.unified-spp #correction-switches.persistent-corrections .switch-heading{align-items:center}
-.unified-spp #correction-switches.persistent-corrections .switch-heading>div:first-child{min-width:0}
+/* Correction settings remain in document flow so mathematical cards stay unobstructed. */
+.unified-spp #correction-switches.persistent-corrections{position:static;min-width:0;box-shadow:none;background:linear-gradient(135deg,#102a3b,#0d2030)}
+.unified-spp #correction-switches.persistent-corrections .switch-heading{align-items:center;gap:16px;flex-wrap:wrap}
+.unified-spp #correction-switches.persistent-corrections .switch-heading>div:first-child{min-width:0;flex:1 1 280px}
 .unified-spp #correction-switches.persistent-corrections .switch-heading p{max-width:92ch}
-@media(max-width:1250px){
-  .unified-spp #correction-switches.persistent-corrections{overflow-x:auto;overflow-y:hidden}
-  .unified-spp #correction-switches.persistent-corrections .correction-switch-grid{grid-template-columns:repeat(6,minmax(132px,1fr));min-width:850px}
-  .unified-spp #correction-switches.persistent-corrections .switch-heading{min-width:850px}
-  .unified-spp #correction-switches.persistent-corrections .switch-note,.unified-spp #correction-switches.persistent-corrections #spp-model-status{min-width:850px}
-}
+.unified-spp #correction-switches.persistent-corrections .correction-switch-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.unified-spp #correction-switches .correction-switch{min-width:0}
+.unified-spp #correction-switches #spp-model-status{font-size:14px;line-height:1.65;max-width:none}
+.unified-spp .mc-worked-step{scroll-margin-top:20px}
+@media(min-width:1400px){.unified-spp #correction-switches.persistent-corrections .correction-switch-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:680px){
-  .unified-spp #correction-switches.persistent-corrections{top:4px;padding:9px 10px!important}
-  .unified-spp #correction-switches.persistent-corrections .switch-heading h2{font-size:15px!important}
-  .unified-spp #correction-switches.persistent-corrections .switch-heading p,.unified-spp #correction-switches.persistent-corrections .switch-note{display:none}
+ .unified-spp #correction-switches.persistent-corrections{padding:14px!important}
+ .unified-spp #correction-switches.persistent-corrections .correction-switch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .unified-spp #correction-switches .switch-heading .buttons{width:100%;display:flex;gap:8px}
+ .unified-spp #correction-switches .switch-heading .buttons button{flex:1;min-height:44px}
+ .unified-spp .mc-worked-step{padding:18px 14px}
+ .unified-spp .mc-worked-step .lesson-heading{align-items:flex-start;gap:10px}
+ .unified-spp .mc-worked-step .formula-board{padding:14px 12px}
 }
