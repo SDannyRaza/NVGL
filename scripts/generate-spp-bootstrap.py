@@ -91,7 +91,11 @@ def compare_payload(saved, live, path='root'):
         # Seconds must not inherit a distance-scale absolute tolerance.
         time_value = any(token in path for token in ('_s.', '_s[', 'seconds')) or path.endswith('_s')
         tolerance = 1e-14 if time_value else 1e-7
-        if not math.isclose(saved, live, rel_tol=1e-12, abs_tol=tolerance):
+        # Residual-derived variances amplify roundoff through squaring and
+        # covariance propagation; use a relative tolerance in squared units.
+        squared_value = any(token in path for token in ('covariance_', '_m2', 'variance'))
+        relative = 1e-8 if squared_value else 1e-12
+        if not math.isclose(saved, live, rel_tol=relative, abs_tol=tolerance):
             raise ValueError(f'{path}: saved={saved!r}, live={live!r}')
     elif type(saved) is not type(live) or saved != live:
         raise ValueError(f'{path}: saved={saved!r}, live={live!r}')

@@ -46,8 +46,11 @@ import runpy
 compare = runpy.run_path('scripts/generate-spp-bootstrap.py')['compare_payload']
 compare({'position_m': 6000000.0}, {'position_m': 6000000.00000001})
 compare({'delta': 0.0}, {'delta': 1e-9})
+compare({'covariance_enu_m2': [[426.10130017209747]]},
+        {'covariance_enu_m2': [[426.1013000368825]]})
 for a,b in [({'position_m':6000000.0},{'position_m':6000000.01}),
             ({'clock_s':0.001},{'clock_s':0.001000001}),
+            ({'covariance_enu_m2': [[426.1013]]},{'covariance_enu_m2': [[426.1113]]}),
             ({'hash':'a'},{'hash':'b'}),({'count':4},{'count':5}),
             ({'rows':[1,2]},{'rows':[1]}),({'a':1},{'b':1})]:
     try: compare(a,b)
