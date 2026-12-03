@@ -39,3 +39,21 @@ test('SPP bootstrap equals complete live Python API results, including all five 
   assert.equal(result.status, 0, result.stdout + '\n' + result.stderr);
   process.stdout.write(result.stdout);
 });
+
+test('bootstrap comparison accepts roundoff but rejects changed data and structure', () => {
+  const code = `
+import runpy
+compare = runpy.run_path('scripts/generate-spp-bootstrap.py')['compare_payload']
+compare({'position_m': 6000000.0}, {'position_m': 6000000.00000001})
+compare({'delta': 0.0}, {'delta': 1e-9})
+for a,b in [({'position_m':6000000.0},{'position_m':6000000.01}),
+            ({'clock_s':0.001},{'clock_s':0.001000001}),
+            ({'hash':'a'},{'hash':'b'}),({'count':4},{'count':5}),
+            ({'rows':[1,2]},{'rows':[1]}),({'a':1},{'b':1})]:
+    try: compare(a,b)
+    except ValueError: pass
+    else: raise AssertionError((a,b))
+`;
+  const result = spawnSync('python', ['-c', code], {cwd: __dirname, encoding:'utf8'});
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});

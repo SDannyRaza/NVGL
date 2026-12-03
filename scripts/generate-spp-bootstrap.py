@@ -7,6 +7,7 @@ No solver fields are removed, approximated or substituted with example values.
 import argparse
 import hashlib
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -74,6 +75,28 @@ def generate():
     }
 
 
+def compare_payload(saved, live, path='root'):
+    """Keep structure exact; permit floating-point roundoff across BLAS platforms."""
+    if isinstance(saved, dict) and isinstance(live, dict):
+        if saved.keys() != live.keys():
+            raise ValueError(f'{path}: different fields')
+        for key in saved:
+            compare_payload(saved[key], live[key], f'{path}.{key}')
+    elif isinstance(saved, list) and isinstance(live, list):
+        if len(saved) != len(live):
+            raise ValueError(f'{path}: different lengths')
+        for i, (a, b) in enumerate(zip(saved, live)):
+            compare_payload(a, b, f'{path}[{i}]')
+    elif isinstance(saved, float) and isinstance(live, float):
+        # Seconds must not inherit a distance-scale absolute tolerance.
+        time_value = any(token in path for token in ('_s.', '_s[', 'seconds')) or path.endswith('_s')
+        tolerance = 1e-14 if time_value else 1e-7
+        if not math.isclose(saved, live, rel_tol=1e-12, abs_tol=tolerance):
+            raise ValueError(f'{path}: saved={saved!r}, live={live!r}')
+    elif type(saved) is not type(live) or saved != live:
+        raise ValueError(f'{path}: saved={saved!r}, live={live!r}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='Verify source freshness and exact solver equality without writing')
@@ -81,8 +104,10 @@ def main():
     artifact = generate()
     if args.check:
         saved = json.loads(OUTPUT.read_text(encoding='utf-8'))
-        if saved != artifact:
-            raise SystemExit('Stale SPP bootstrap; run python scripts/generate-spp-bootstrap.py')
+        try:
+            compare_payload(saved, artifact)
+        except ValueError as error:
+            raise SystemExit(f'SPP bootstrap mismatch: {error}. Regenerate if scientific inputs changed.')
         print('PASS SPP bootstrap source checksums, complete metadata and all five exact first-epoch solver payloads.')
         return
     serialized = json.dumps(artifact, ensure_ascii=False, allow_nan=False, separators=(',', ':')) + '\n'
